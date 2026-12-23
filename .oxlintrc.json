@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": [
+    "./node_modules/systomic/configs/recommended.json",
+    "./node_modules/systomic/configs/suggestions.json"
+  ],
+  "plugins": ["typescript", "unicorn", "oxc", "react", "nextjs"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "react/iframe-missing-sandbox": "off",
+    "systomic/prefer-semantic-colors": ["warn", { "ignoreElements": ["svg", "*.svg"] }],
+    "systomic/no-hardcoded-values": ["warn", { "ignoreElements": ["svg", "*.svg"] }]
+  },
+  "settings": {
+    "systomic": {
+      "alias": { "@/": "./" },
+      "packages": [],
+      "stylesheets": []
+    }
+  },
+  "env": {
+    "builtin": true
+  }
+}

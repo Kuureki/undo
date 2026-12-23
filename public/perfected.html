@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="alduin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>caretrun · did.undo.it</title>
+  <script>
+    (function () {
+      try {
+        var css = localStorage.getItem('did.firstPaintThemeCss');
+        if (css) {
+          var s = document.createElement('style');
+          s.id = 'first-paint-theme';
+          s.textContent = css;
+          document.head.appendChild(s);
+        }
+        var raw = localStorage.getItem('did.caretrun.cfg');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.theme === 'string') {
+            document.documentElement.dataset.theme = parsed.theme;
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@400;500&family=Roboto+Mono:wght@400;500;600&display=swap">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-display: 'Lexend Deca', system-ui, sans-serif;
+    }
+    :root {
+      --bg: #1c1c1c;
+      --surface: #242424;
+      --surface-hi: #2e2e2e;
+      --muted: #4a4a4a;
+      --dim: #8c8a80;
+      --accent: #dfd7af;
+      --text: #f0ede4;
+      --error: #d75f5f;
+      --kbd-bg: #323230;
+      --kbd-fg: #e2dfd5;
+    }
+    @layer base {
+      html, body {
+        background-color: var(--bg);
+        color: var(--dim);
+        font-family: var(--font-mono);
+        color-scheme: dark;
+      }
+      html[data-theme="paper"] {
+        color-scheme: light;
+      }
+      button, input {
+        font-family: inherit;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .chrome-fade {
+      transition: opacity 180ms ease;
+    }
+    body.is-playing .chrome-fade {
+      opacity: 0.14;
+    }
+    body.is-playing.focus-mode .chrome-fade {
+      opacity: 0;
+    }
+    body.is-playing.chrome-awake .chrome-fade {
+      opacity: 0.72;
+    }
+    .touch-pad button {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+    }
+    .keychip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 20px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.4;
+      background-color: var(--kbd-bg);
+      color: var(--kbd-fg);
+      border-bottom: 1px solid var(--muted);
+      letter-spacing: 0.01em;
+    }
+    .cfg-btn[aria-pressed="true"],
+    .cfg-btn[aria-checked="true"] {
+      color: var(--accent);
+      background-color: var(--surface-hi);
+    }
+    .overlay-backdrop {
+      background: color-mix(in srgb, var(--bg) 72%, transparent);
+      backdrop-filter: blur(4px);
+    }
+    .palette-item[data-active="true"] {
+      background-color: var(--surface-hi);
+      color: var(--text);
+    }
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: var(--muted);
+      border-radius: 999px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen min-h-dvh flex justify-center antialiased selection:bg-[var(--accent)] selection:text-[var(--bg)]">
+  <div class="w-full max-w-[1040px] px-4 sm:px-8 pt-6 pb-5 flex flex-col min-h-screen min-h-dvh">
+    <header id="chromeHeader" class="chrome-fade flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <a href="#top" id="logoReset" class="group flex items-baseline gap-0.5 no-underline rounded-md px-1 -ml-1" title="Reset run">
+          <span class="inline-block w-1.5 h-6 mr-1.5 rounded-[1px] bg-[var(--accent)] translate-y-[2px] group-hover:opacity-80"></span>
+          <h1 class="font-[family-name:var(--font-display)] text-[28px] sm:text-[32px] leading-none tracking-tight text-[var(--text)] font-normal">
+            caret<span class="text-[var(--accent)]">run</span>
+          </h1>
+        </a>
+        <span class="hidden sm:inline-block text-[11px] px-2 py-0.5 rounded bg-[var(--surface)] text-[var(--dim)] border border-[var(--muted)]/40">
+          did.undo.it
+        </span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btnSound" type="button" aria-pressed="false" title="Toggle synth audio" class="cfg-btn h-8 px-2.5 rounded-md text-xs text-[var(--dim)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors flex items-center gap-1.5 cursor-pointer">
+          <span id="soundIcon" aria-hidden="true">&#9834;</span>
+          <span class="hidden sm:inline" id="soundLabel">mute</span>
+        </button>
+        <button id="btnFocus" type="button" aria-pressed="false" title="Toggle focus mode" class="cfg-btn h-8 px-2.5 rounded-md text-xs text-[var(--dim)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors flex items-center gap-1.5 cursor-pointer">
+          <span aria-hidden="true">&#9675;</span>
+          <span class="hidden sm:inline">focus</span>
+        </button>
+        <button id="btnPalette" type="button" title="Open command palette" class="h-8 px-2.5 rounded-md bg-[var(--surface)] hover:bg-[var(--surface-hi)] text-xs text-[var(--dim)] hover:text-[var(--text)] transition-colors flex items-center gap-2 cursor-pointer border border-[var(--muted)]/40">
+          <span>commands</span>
+          <kbd class="keychip" id="paletteHintKbd">&#8984;K</kbd>
+        </button>
+      </div>
+    </header>
+    <nav id="chromeNav" aria-label="Game settings" class="chrome-fade mt-6 sm:mt-8 flex flex-wrap items-center justify-center gap-2">
+      <div class="bg-[var(--surface)] rounded-lg p-1 flex items-center gap-0.5 border border-[var(--muted)]/30" role="group" aria-label="Modifiers">
+        <button type="button" data-k="ducks" class="cfg-btn px-2.5 py-1.5 rounded-md text-xs text-[var(--dim)] hover:text-[var(--text)] transition-colors cursor-pointer">~ flyers</button>
+        <button type="button" data-k="fast" class="cfg-btn px-2.5 py-1.5 rounded-md text-xs text-[var(--dim)] hover:text-[var(--text)] transition-colors cursor-pointer">&#187; fast</button>
+      </div>
+      <div class="w-px h-5 bg-[var(--muted)]/50 hidden sm:block" aria-hidden="true"></div>
+      <div class="bg-[var(--surface)] rounded-lg p-1 flex items-center gap-0.5 border border-[var(--muted)]/30" role="radiogroup" aria-label="Game mode">
+        <button type="button" role="radio" data-k="mode" data-v="endless" class="cfg-btn px-2.5 py-1.5 rounded-md text-xs text-[var(--dim)] hover:text-[var(--text)] transition-colors cursor-pointer">endless</button>
+        <button type="button" role="radio" data-k="mode" data-v="time" class="cfg-btn px-2.5 py-1.5 rounded-md text-xs text-[var(--dim)] hover:text-[var(--text)] transition-colors cursor-pointer">time</button>
+      </div>
+      <div id="durationsGroup" class="bg-[var(--surface)] rounded-lg p-1 flex items-center gap-0.5 border border-[var(--muted)]/30" role="radiogroup" aria-label="Run duration">
+        <button type="button" role="radio" data-k="secs" data-v="15" class="cfg-btn px-2.5 py-1.5 rounded-md text-xs tabular-nums text-[var(--dim)] hover:text-[var(--text)] transition-colors cursor-pointer">15</button>
+        <button type="button" role="radio" data-k="secs" data-v="30" class="cfg-btn px-2.5 py-1.5 rounded-md text-xs tabular-nums text-[var(--dim)] hover:text-[var(--text)] transition-colors cursor-pointer">30</button>
+        <button type="button" role="radio" data-k="secs" data-v="60" class="cfg-btn px-2.5 py-1.5 rounded-md text-xs tabular-nums text-[var(--dim)] hover:text-[var(--text)] transition-colors cursor-pointer">60</button>
+        <button type="button" role="radio" data-k="secs" data-v="120" class="cfg-btn px-2.5 py-1.5 rounded-md text-xs tabular-nums text-[var(--dim)] hover:text-[var(--text)] transition-colors cursor-pointer">120</button>
+        <button type="button" id="btnCustomDuration" title="Set custom duration" class="cfg-btn px-2.5 py-1.5 rounded-md text-xs tabular-nums text-[var(--dim)] hover:text-[var(--text)] transition-colors cursor-pointer"><span id="customDurLabel">custom</span></button>
+      </div>
+    </nav>
+    <main class="flex-1 flex flex-col justify-center py-6">
+      <div class="w-full max-w-[920px] mx-auto">
+        <div class="flex items-end justify-between gap-4 min-h-[44px] px-1 mb-1">
+          <div class="flex items-baseline gap-4">
+            <span id="hudPrimary" class="text-[32px] sm:text-[36px] leading-none font-medium tabular-nums text-[var(--accent)]">30</span>
+            <span id="hudSecondary" class="text-xs sm:text-sm tabular-nums text-[var(--dim)]"></span>
+          </div>
+          <div class="flex items-baseline gap-3 text-xs sm:text-sm tabular-nums text-[var(--dim)]">
+            <span id="hudStreak" class="hidden text-[var(--accent)]"></span>
+            <span id="hudBest"></span>
+          </div>
+        </div>
+        <div class="relative w-full">
+          <canvas id="gameCanvas" role="img" aria-label="Caretrun endless runner canvas. Press Space or Up to jump, Down to duck." class="block w-full aspect-[880/240] max-h-[260px] touch-none cursor-pointer select-none"></canvas>
+          <div id="pauseOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-[var(--bg)]/70 backdrop-blur-[2px] rounded-lg">
+            <div class="text-lg font-medium text-[var(--text)] tracking-tight">paused</div>
+            <div class="mt-2 flex items-center gap-2 text-xs text-[var(--dim)]">
+              <kbd class="keychip">space</kbd><span>resume</span>
+              <span class="opacity-40">&#183;</span>
+              <kbd class="keychip" id="pauseRestartKey">tab</kbd><span>restart</span>
+            </div>
+          </div>
+        </div>
+        <section id="statusArea" aria-live="polite" class="mt-5 min-h-[156px] flex flex-col items-center justify-start">
+          <div id="readyPanel" class="text-center pt-3">
+            <p class="text-sm text-[var(--dim)]">press <kbd class="keychip mx-0.5">space</kbd> or tap track to start</p>
+            <p id="readyMeta" class="mt-2 text-xs text-[var(--dim)]/75"></p>
+          </div>
+          <div id="resultPanel" class="hidden w-full bg-[var(--surface)]/70 border border-[var(--muted)]/40 rounded-xl p-4 sm:p-5">
+            <div class="grid grid-cols-1 md:grid-cols-[190px_1fr] gap-5 items-center">
+              <div class="flex flex-row md:flex-col justify-between md:justify-center gap-3 md:gap-1.5 border-b md:border-b-0 md:border-r border-[var(--muted)]/40 pb-3 md:pb-0 md:pr-5">
+                <div>
+                  <div class="text-[11px] uppercase tracking-wider text-[var(--dim)]">score</div>
+                  <div class="flex items-baseline gap-2">
+                    <span id="resScore" class="text-[38px] leading-none font-medium tabular-nums text-[var(--accent)]">0</span>
+                    <span id="resPbBadge" class="hidden text-[11px] px-1.5 py-0.5 rounded bg-[var(--accent)] text-[var(--bg)] font-medium">PB</span>
+                  </div>
+                </div>
+                <div class="text-right md:text-left">
+                  <div id="resReason" class="text-xs text-[var(--text)]"></div>
+                  <div id="resDelta" class="text-xs tabular-nums text-[var(--dim)] mt-0.5"></div>
+                </div>
+              </div>
+              <div class="flex flex-col gap-3 min-w-0">
+                <div class="w-full">
+                  <div class="flex items-center justify-between text-[11px] text-[var(--dim)] mb-1">
+                    <span>speed &amp; inputs</span>
+                    <span id="resChartMeta" class="tabular-nums"></span>
+                  </div>
+                  <div id="resChartWrap" class="w-full h-[68px] rounded-md bg-[var(--bg)]/60 border border-[var(--muted)]/30 overflow-hidden px-1 py-1"></div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                  <div class="bg-[var(--bg)]/50 rounded-md px-2.5 py-1.5"><div class="text-[10px] uppercase tracking-wider text-[var(--dim)]">cleared</div><div id="resCleared" class="text-sm font-medium tabular-nums text-[var(--text)]">0</div></div>
+                  <div class="bg-[var(--bg)]/50 rounded-md px-2.5 py-1.5"><div class="text-[10px] uppercase tracking-wider text-[var(--dim)]">time</div><div id="resTime" class="text-sm font-medium tabular-nums text-[var(--text)]">0.0s</div></div>
+                  <div class="bg-[var(--bg)]/50 rounded-md px-2.5 py-1.5"><div class="text-[10px] uppercase tracking-wider text-[var(--dim)]">peak speed</div><div id="resPeak" class="text-sm font-medium tabular-nums text-[var(--text)]">0</div></div>
+                  <div class="bg-[var(--bg)]/50 rounded-md px-2.5 py-1.5"><div class="text-[10px] uppercase tracking-wider text-[var(--dim)]">air / close</div><div id="resAir" class="text-sm font-medium tabular-nums text-[var(--text)]">0% &#183; 0</div></div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-[var(--muted)]/30 flex flex-wrap items-center justify-between gap-2">
+              <div id="resMods" class="text-[11px] text-[var(--dim)]"></div>
+              <div class="flex items-center gap-1.5">
+                <button id="resBtnRestart" type="button" class="px-3 py-1.5 rounded-md bg-[var(--surface-hi)] hover:bg-[var(--accent)] hover:text-[var(--bg)] text-xs font-medium text-[var(--text)] transition-colors cursor-pointer flex items-center gap-1.5"><span aria-hidden="true">&#8635;</span><span>restart</span></button>
+                <button id="resBtnPalette" type="button" class="px-3 py-1.5 rounded-md bg-[var(--bg)]/60 hover:bg-[var(--surface-hi)] text-xs text-[var(--dim)] hover:text-[var(--text)] transition-colors cursor-pointer">&#8984; commands</button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <div id="touchControls" class="touch-pad hidden mt-4 grid grid-cols-[1fr_auto_1fr] gap-2.5 max-w-[440px] mx-auto">
+          <button id="tDuck" type="button" class="h-14 rounded-xl bg-[var(--surface)] active:bg-[var(--surface-hi)] border border-[var(--muted)]/40 text-sm font-medium text-[var(--text)] cursor-pointer">&#8595; duck</button>
+          <button id="tPause" type="button" aria-label="Pause or resume" class="h-14 px-4 rounded-xl bg-[var(--surface)] active:bg-[var(--surface-hi)] border border-[var(--muted)]/40 text-xs text-[var(--dim)] cursor-pointer">&#9208;</button>
+          <button id="tJump" type="button" class="h-14 rounded-xl bg-[var(--surface)] active:bg-[var(--accent)] active:text-[var(--bg)] border border-[var(--muted)]/40 text-sm font-medium text-[var(--accent)] cursor-pointer">&#8593; jump</button>
+        </div>
+      </div>
+    </main>
+    <footer id="chromeFooter" class="chrome-fade mt-4 pt-3 border-t border-[var(--muted)]/25 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <div id="footerKeytips" class="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1.5 text-[var(--dim)]"></div>
+      <div class="flex items-center gap-3 shrink-0">
+        <button id="btnThemeIndicator" type="button" title="Switch theme" class="flex items-center gap-2 px-2.5 py-1 rounded-md hover:bg-[var(--surface)] text-[var(--dim)] hover:text-[var(--text)] transition-colors cursor-pointer">
+          <span id="themeIndicatorBubble" class="inline-flex items-center gap-1 px-1.5 py-1 rounded-full border border-[var(--muted)]/50"></span>
+          <span id="themeIndicatorName">alduin</span>
+        </button>
+        <span class="text-[var(--dim)]/60 select-none">v0.2</span>
+      </div>
+    </footer>
+  </div>
+  <div id="paletteBackdrop" class="hidden fixed inset-0 z-50 overlay-backdrop flex items-start justify-center pt-[12vh] px-4" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="w-full max-w-[560px] rounded-xl bg-[var(--surface)] border border-[var(--muted)]/60 shadow-2xl overflow-hidden flex flex-col">
+      <div class="flex items-center gap-2.5 px-3.5 py-3 border-b border-[var(--muted)]/40">
+        <span class="text-[var(--accent)] text-sm select-none" aria-hidden="true">&gt;</span>
+        <span id="paletteCrumb" class="hidden text-xs px-2 py-0.5 rounded bg-[var(--surface-hi)] text-[var(--accent)] shrink-0"></span>
+        <input id="paletteInput" type="text" autocomplete="off" spellcheck="false" placeholder="Type a command, theme, or mode..." class="w-full bg-transparent text-sm text-[var(--text)] placeholder:text-[var(--dim)] focus:outline-none">
+        <kbd class="keychip shrink-0">esc</kbd>
+      </div>
+      <div id="paletteList" role="listbox" class="thin-scroll max-h-[340px] overflow-y-auto p-1.5 flex flex-col gap-0.5"></div>
+      <div class="px-3.5 py-2 border-t border-[var(--muted)]/35 bg-[var(--bg)]/40 flex items-center justify-between text-[11px] text-[var(--dim)]">
+        <div class="flex items-center gap-3">
+          <span><kbd class="keychip mr-1">&#8593;&#8595;</kbd>navigate</span>
+          <span><kbd class="keychip mr-1">&#8626;</kbd>select</span>
+          <span id="paletteBackHint" class="hidden"><kbd class="keychip mr-1">&#9003;</kbd>back</span>
+        </div>
+        <span id="paletteCount" class="tabular-nums"></span>
+      </div>
+    </div>
+  </div>
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 overlay-backdrop flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div id="modalCard" class="w-full max-w-[400px] rounded-xl bg-[var(--surface)] border border-[var(--muted)]/60 shadow-2xl p-5">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <h2 id="modalTitle" class="text-base font-medium text-[var(--text)]">Modal</h2>
+        <button id="modalCloseBtn" type="button" aria-label="Close modal" class="w-7 h-7 rounded-md hover:bg-[var(--surface-hi)] text-[var(--dim)] hover:text-[var(--text)] flex items-center justify-center cursor-pointer">&#10005;</button>
+      </div>
+      <div id="modalBody" class="text-sm text-[var(--dim)]"></div>
+    </div>
+  </div>
+  <div id="toastStack" aria-live="polite" class="fixed bottom-4 right-4 z-40 flex flex-col gap-2 max-w-[320px] pointer-events-none"></div>
+  <script>
+  (() => {
+    'use strict';
+    const THEMES = {
+      alduin: { name: 'alduin', scheme: 'dark', vars: { bg: '#1c1c1c', surface: '#242424', 'surface-hi': '#2e2e2e', muted: '#4a4a4a', dim: '#8c8a80', accent: '#dfd7af', text: '#f0ede4', error: '#d75f5f', 'kbd-bg': '#323230', 'kbd-fg': '#e2dfd5' } },
+      paper: { name: 'paper', scheme: 'light', vars: { bg: '#eeebe2', surface: '#e3dfd3', 'surface-hi': '#d6d1c3', muted: '#b5afa0', dim: '#5e5a50', accent: '#7a5c12', text: '#23221f', error: '#b83232', 'kbd-bg': '#d4cfc1', 'kbd-fg': '#23221f' } },
+      moss: { name: 'moss', scheme: 'dark', vars: { bg: '#181e1a', surface: '#202823', 'surface-hi': '#2a352e', muted: '#46544b', dim: '#869985', accent: '#a8cf8e', text: '#e8efe4', error: '#e06c75', 'kbd-bg': '#2b362f', 'kbd-fg': '#dbe6d7' } },
+      serika: { name: 'serika', scheme: 'dark', vars: { bg: '#323437', surface: '#2c2e31', 'surface-hi': '#3b3e42', muted: '#52555a', dim: '#93969c', accent: '#e2b714', text: '#d1d0c5', error: '#ca4754', 'kbd-bg': '#42454a', 'kbd-fg': '#e5e4dc' } },
+      carbon: { name: 'carbon', scheme: 'dark', vars: { bg: '#19191b', surface: '#222225', 'surface-hi': '#2d2d31', muted: '#494950', dim: '#8f8f99', accent: '#f66e0d', text: '#ededf0', error: '#e5484d', 'kbd-bg': '#303036', 'kbd-fg': '#e4e4e9' } },
+      nord: { name: 'nord', scheme: 'dark', vars: { bg: '#242933', surface: '#2e3440', 'surface-hi': '#3b4252', muted: '#4c566a', dim: '#8d99ae', accent: '#88c0d0', text: '#eceff4', error: '#bf616a', 'kbd-bg': '#3b4252', 'kbd-fg': '#e5e9f0' } },
+      olivia: { name: 'olivia', scheme: 'dark', vars: { bg: '#1c1b1d', surface: '#262427', 'surface-hi': '#333035', muted: '#504b53', dim: '#9a929e', accent: '#deaf9d', text: '#f2efed', error: '#e05d6f', 'kbd-bg': '#343136', 'kbd-fg': '#ece8e5' } },
+      mono: { name: 'mono', scheme: 'dark', vars: { bg: '#0d0d0d', surface: '#161616', 'surface-hi': '#242424', muted: '#3e3e3e', dim: '#8a8a8a', accent: '#ffffff', text: '#f5f5f5', error: '#ff5252', 'kbd-bg': '#262626', 'kbd-fg': '#f0f0f0' } }
+    };
+    const STORAGE_CFG = 'did.caretrun.cfg';
+    const STORAGE_BEST = 'did.caretrun.best';
+    const STORAGE_THEME_CSS = 'did.firstPaintThemeCss';
+    const DEFAULT_CFG = { ducks: true, fast: false, mode: 'time', secs: 30, theme: 'alduin', quickRestart: 'tab', focusMode: false, sound: false };
+    const PRESET_DURATIONS = [15, 30, 60, 120];
+    const QUICK_RESTART_OPTIONS = ['tab', 'enter', 'esc', 'off'];
+    let cfg = { ...DEFAULT_CFG };
+    let bests = {};
+    let previewThemeName = null;
+    const col = {};
+    function loadStorage() {
+      try {
+        const rawCfg = JSON.parse(localStorage.getItem(STORAGE_CFG));
+        if (rawCfg && typeof rawCfg === 'object') {
+          if (typeof rawCfg.ducks === 'boolean') cfg.ducks = rawCfg.ducks;
+          if (typeof rawCfg.fast === 'boolean') cfg.fast = rawCfg.fast;
+          if (rawCfg.mode === 'endless' || rawCfg.mode === 'time') cfg.mode = rawCfg.mode;
+          if (typeof rawCfg.secs === 'number' && rawCfg.secs >= 5 && rawCfg.secs <= 600) cfg.secs = Math.round(rawCfg.secs);
+          if (typeof rawCfg.theme === 'string' && THEMES[rawCfg.theme]) cfg.theme = rawCfg.theme;
+          if (QUICK_RESTART_OPTIONS.includes(rawCfg.quickRestart)) cfg.quickRestart = rawCfg.quickRestart;
+          if (typeof rawCfg.focusMode === 'boolean') cfg.focusMode = rawCfg.focusMode;
+          if (typeof rawCfg.sound === 'boolean') cfg.sound = rawCfg.sound;
+        }
+        const rawBest = JSON.parse(localStorage.getItem(STORAGE_BEST));
+        if (rawBest && typeof rawBest === 'object') bests = rawBest;
+      } catch (e) {}
+    }
+    function saveStorage() {
+      try {
+        localStorage.setItem(STORAGE_CFG, JSON.stringify(cfg));
+        localStorage.setItem(STORAGE_BEST, JSON.stringify(bests));
+      } catch (e) {}
+    }
+    function buildThemeCss(themeObj) {
+      const decls = Object.entries(themeObj.vars).map(([k, v]) => `--${k}:${v}`).join(';');
+      return `:root{${decls};color-scheme:${themeObj.scheme}}`;
+    }
+    function applyTheme(name, { persist = false } = {}) {
+      const t = THEMES[name] || THEMES.alduin;
+      document.documentElement.dataset.theme = t.name;
+      const css = buildThemeCss(t);
+      let tag = document.getElementById('first-paint-theme');
+      if (!tag) {
+        tag = document.createElement('style');
+        tag.id = 'first-paint-theme';
+        document.head.appendChild(tag);
+      }
+      tag.textContent = css;
+      if (persist) {
+        cfg.theme = t.name;
+        try { localStorage.setItem(STORAGE_THEME_CSS, css); } catch (e) {}
+        saveStorage();
+      }
+      syncCanvasColors();
+      updateThemeIndicator(t.name);
+      draw();
+    }
+    function syncCanvasColors() {
+      const style = getComputedStyle(document.documentElement);
+      for (const k of ['bg', 'surface', 'surface-hi', 'muted', 'dim', 'accent', 'text', 'error']) {
+        col[k] = style.getPropertyValue('--' + k).trim();
+      }
+    }
+    function renderThemeBubble(container, themeName) {
+      const t = THEMES[themeName] || THEMES.alduin;
+      container.replaceChildren();
+      container.style.backgroundColor = t.vars.bg;
+      for (const color of [t.vars.accent, t.vars.text, t.vars.dim]) {
+        const dot = document.createElement('span');
+        dot.className = 'w-2 h-2 rounded-full inline-block';
+        dot.style.backgroundColor = color;
+        container.appendChild(dot);
+      }
+    }
+    function updateThemeIndicator(themeName) {
+      const nameEl = $('themeIndicatorName');
+      const bubbleEl = $('themeIndicatorBubble');
+      nameEl.textContent = themeName;
+      renderThemeBubble(bubbleEl, themeName);
+    }
+    let audioCtx = null;
+    function beep(freq, dur, type = 'triangle', gainVal = 0.045) {
+      if (!cfg.sound) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+    const $ = id => document.getElementById(id);
+    function toast(message, kind = 'info') {
+      const stack = $('toastStack');
+      while (stack.children.length >= 3) {
+        stack.firstElementChild.remove();
+      }
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'pointer-events-auto text-left px-3.5 py-2.5 rounded-lg bg-[var(--surface)] border shadow-lg text-xs text-[var(--text)] flex items-center gap-2.5 cursor-pointer transition-opacity';
+      el.style.borderColor = kind === 'accent' ? 'var(--accent)' : kind === 'error' ? 'var(--error)' : 'var(--muted)';
+      const dot = document.createElement('span');
+      dot.className = 'w-2 h-2 rounded-full shrink-0';
+      dot.style.backgroundColor = kind === 'accent' ? 'var(--accent)' : kind === 'error' ? 'var(--error)' : 'var(--dim)';
+      const label = document.createElement('span');
+      label.textContent = message;
+      el.append(dot, label);
+      const dismiss = () => el.remove();
+      el.addEventListener('click', dismiss);
+      stack.appendChild(el);
+      setTimeout(dismiss, 2800);
+    }
+    const modalStack = [];
+    let lastFocusedBeforeModal = null;
+    function openModal({ title, buildBody, onClose }) {
+      if (modalStack.length === 0) {
+        lastFocusedBeforeModal = document.activeElement;
+      }
+      modalStack.push({ title, buildBody, onClose });
+      renderTopModal();
+    }
+    function closeTopModal() {
+      if (modalStack.length === 0) return;
+      const popped = modalStack.pop();
+      if (popped && popped.onClose) popped.onClose();
+      if (modalStack.length > 0) {
+        renderTopModal();
+      } else {
+        $('modalBackdrop').classList.add('hidden');
+        if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+          lastFocusedBeforeModal.focus();
+        }
+        lastFocusedBeforeModal = null;
+        renderFooterKeytips();
+      }
+    }
+    function renderTopModal() {
+      const top = modalStack[modalStack.length - 1];
+      $('modalTitle').textContent = top.title;
+      const body = $('modalBody');
+      body.replaceChildren();
+      top.buildBody(body);
+      $('modalBackdrop').classList.remove('hidden');
+      renderFooterKeytips();
+      requestAnimationFrame(() => {
+        const focusable = getFocusable($('modalCard'));
+        if (focusable[0]) focusable[0].focus();
+      });
+    }
+    function getFocusable(root) {
+      return [...root.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+    }
+    function openCustomDurationModal() {
+      openModal({
+        title: 'Custom duration',
+        buildBody(body) {
+          const form = document.createElement('form');
+          form.className = 'flex flex-col gap-3';
+          const desc = document.createElement('p');
+          desc.className = 'text-xs text-[var(--dim)]';
+          desc.textContent = 'Enter a run duration between 5 and 600 seconds.';
+          const input = document.createElement('input');
+          input.type = 'number';
+          input.min = '5';
+          input.max = '600';
+          input.value = String(cfg.secs);
+          input.className = 'w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--muted)] text-sm tabular-nums text-[var(--text)]';
+          const actions = document.createElement('div');
+          actions.className = 'flex justify-end gap-2 pt-1';
+          const cancel = document.createElement('button');
+          cancel.type = 'button';
+          cancel.className = 'px-3 py-1.5 rounded-md text-xs text-[var(--dim)] hover:text-[var(--text)] hover:bg-[var(--surface-hi)] cursor-pointer';
+          cancel.textContent = 'cancel';
+          cancel.onclick = closeTopModal;
+          const submit = document.createElement('button');
+          submit.type = 'submit';
+          submit.className = 'px-3.5 py-1.5 rounded-md text-xs font-medium bg-[var(--accent)] text-[var(--bg)] cursor-pointer';
+          submit.textContent = 'apply';
+          actions.append(cancel, submit);
+          form.append(desc, input, actions);
+          form.onsubmit = e => {
+            e.preventDefault();
+            const val = Math.round(Number(input.value));
+            if (!Number.isFinite(val) || val < 5 || val > 600) {
+              toast('Duration must be 5–600 seconds', 'error');
+              input.focus();
+              return;
+            }
+            cfg.mode = 'time';
+            cfg.secs = val;
+            saveStorage();
+            syncConfigUI();
+            resetGame();
+            closeTopModal();
+            toast(`Timed mode set to ${val}s`, 'accent');
+          };
+          body.appendChild(form);
+          requestAnimationFrame(() => input.select());
+        }
+      });
+    }
+    function openResetBestsModal() {
+      openModal({
+        title: 'Reset personal bests?',
+        buildBody(body) {
+          const p = document.createElement('p');
+          p.className = 'text-xs leading-relaxed text-[var(--dim)]';
+          p.textContent = 'This clears all locally saved personal best scores across every mode and modifier combination.';
+          const actions = document.createElement('div');
+          actions.className = 'flex justify-end gap-2 mt-4';
+          const cancel = document.createElement('button');
+          cancel.className = 'px-3 py-1.5 rounded-md text-xs text-[var(--dim)] hover:text-[var(--text)] hover:bg-[var(--surface-hi)] cursor-pointer';
+          cancel.textContent = 'cancel';
+          cancel.onclick = closeTopModal;
+          const confirm = document.createElement('button');
+          confirm.type = 'button';
+          confirm.className = 'px-3.5 py-1.5 rounded-md text-xs font-medium bg-[var(--error)] text-white cursor-pointer';
+          confirm.textContent = 'reset all';
+          confirm.onclick = () => {
+            bests = {};
+            saveStorage();
+            updateHud();
+            closeTopModal();
+            toast('Personal bests cleared', 'info');
+          };
+          actions.append(cancel, confirm);
+          body.append(p, actions);
+        }
+      });
+    }
+    let paletteOpen = false;
+    let paletteGroup = null;
+    let paletteFiltered = [];
+    let paletteIndex = 0;
+    function fuzzyScore(query, text) {
+      if (!query) return 1;
+      const q = query.toLowerCase().trim();
+      const t = text.toLowerCase();
+      if (t === q) return 1000;
+      if (t.startsWith(q)) return 600 - t.length;
+      const idx = t.indexOf(q);
+      if (idx !== -1) return 400 - idx;
+      let qi = 0, score = 100;
+      for (let ti = 0; ti < t.length && qi < q.length; ti++) {
+        if (t[ti] === q[qi]) {
+          if (ti === 0 || t[ti - 1] === ' ' || t[ti - 1] === '-') score += 25;
+          qi++;
+        }
+      }
+      return qi === q.length ? score - t.length : 0;
+    }
+    function getRootCommands() {
+      return [
+        { id: 'theme', label: 'Theme…', keywords: 'color palette appearance dark light paper moss alduin', badge: cfg.theme, run: () => enterThemeGroup() },
+        { id: 'mode', label: 'Mode…', keywords: 'endless time timed game mode', badge: cfg.mode, run: () => enterGroup({ title: 'mode', items: [ { label: 'time', keywords: 'timed countdown', active: cfg.mode === 'time', run: () => { cfg.mode = 'time'; saveStorage(); syncConfigUI(); resetGame(); closePalette(); toast('Mode: time'); } }, { label: 'endless', keywords: 'infinite survival', active: cfg.mode === 'endless', run: () => { cfg.mode = 'endless'; saveStorage(); syncConfigUI(); resetGame(); closePalette(); toast('Mode: endless'); } } ] }) },
+        { id: 'duration', label: 'Duration…', keywords: 'seconds timer 15 30 60 120 custom', badge: cfg.mode === 'time' ? `${cfg.secs}s` : 'endless', run: () => enterGroup({ title: 'duration', items: [ ...PRESET_DURATIONS.map(sec => ({ label: `${sec} seconds`, keywords: `${sec}s`, active: cfg.mode === 'time' && cfg.secs === sec, run: () => { cfg.mode = 'time'; cfg.secs = sec; saveStorage(); syncConfigUI(); resetGame(); closePalette(); toast(`Duration: ${sec}s`); } })), { label: 'custom duration…', keywords: 'custom input seconds', run: () => { closePalette(); openCustomDurationModal(); } } ] }) },
+        { id: 'quickRestart', label: 'Quick restart key…', keywords: 'hotkey shortcut tab enter esc off', badge: cfg.quickRestart, run: () => enterGroup({ title: 'quick restart', items: QUICK_RESTART_OPTIONS.map(opt => ({ label: opt, keywords: 'restart binding key', active: cfg.quickRestart === opt, run: () => { cfg.quickRestart = opt; saveStorage(); renderFooterKeytips(); closePalette(); toast(`Quick restart: ${opt}`); } })) }) },
+        { id: 'flyers', label: 'Toggle flyers (~)', keywords: 'duck aerial obstacles birds', badge: cfg.ducks ? 'on' : 'off', run: () => { cfg.ducks = !cfg.ducks; saveStorage(); syncConfigUI(); resetGame(); closePalette(); toast(`Flyers: ${cfg.ducks ? 'on' : 'off'}`); } },
+        { id: 'fast', label: 'Toggle fast speed', keywords: 'hard speed turbo quick', badge: cfg.fast ? 'on' : 'off', run: () => { cfg.fast = !cfg.fast; saveStorage(); syncConfigUI(); resetGame(); closePalette(); toast(`Fast mode: ${cfg.fast ? 'on' : 'off'}`); } },
+        { id: 'focus', label: 'Toggle focus mode', keywords: 'zen hide chrome minimal distraction', badge: cfg.focusMode ? 'on' : 'off', run: () => { cfg.focusMode = !cfg.focusMode; saveStorage(); syncConfigUI(); closePalette(); toast(`Focus mode: ${cfg.focusMode ? 'on' : 'off'}`); } },
+        { id: 'sound', label: 'Toggle synth audio', keywords: 'mute volume sfx sound', badge: cfg.sound ? 'on' : 'off', run: () => { cfg.sound = !cfg.sound; saveStorage(); syncConfigUI(); if (cfg.sound) beep(520, 0.06); closePalette(); toast(`Audio: ${cfg.sound ? 'on' : 'off'}`); } },
+        { id: 'restart', label: 'Restart run', keywords: 'reset new game', kbd: cfg.quickRestart !== 'off' ? cfg.quickRestart : '', run: () => { closePalette(); resetGame(); } },
+        { id: 'clearBest', label: 'Reset personal bests…', keywords: 'clear delete high scores pb', run: () => { closePalette(); openResetBestsModal(); } }
+      ];
+    }
+    function enterThemeGroup() {
+      const savedTheme = cfg.theme;
+      enterGroup({
+        title: 'theme',
+        items: Object.values(THEMES).map(t => ({ label: t.name, keywords: `${t.scheme} theme`, themeName: t.name, active: cfg.theme === t.name, run: () => { previewThemeName = null; applyTheme(t.name, { persist: true }); closePalette({ skipRevert: true }); toast(`Theme: ${t.name}`, 'accent'); } })),
+        onHover(item) { if (item && item.themeName) { previewThemeName = item.themeName; applyTheme(item.themeName, { persist: false }); } },
+        onRevert() { if (previewThemeName && previewThemeName !== savedTheme) { previewThemeName = null; applyTheme(savedTheme, { persist: false }); } }
+      });
+    }
+    function openPalette(initialGroup = null) {
+      if (state.phase === 'run') pauseGame();
+      paletteOpen = true;
+      paletteGroup = null;
+      $('paletteBackdrop').classList.remove('hidden');
+      $('paletteInput').value = '';
+      if (initialGroup === 'theme') {
+        enterThemeGroup();
+      } else {
+        renderPalette();
+      }
+      renderFooterKeytips();
+      requestAnimationFrame(() => $('paletteInput').focus());
+    }
+    function closePalette({ skipRevert = false } = {}) {
+      if (!paletteOpen) return;
+      if (!skipRevert && paletteGroup && paletteGroup.onRevert) {
+        paletteGroup.onRevert();
+      }
+      paletteOpen = false;
+      paletteGroup = null;
+      previewThemeName = null;
+      $('paletteBackdrop').classList.add('hidden');
+      renderFooterKeytips();
+    }
+    function enterGroup(group) {
+      paletteGroup = group;
+      $('paletteInput').value = '';
+      paletteIndex = 0;
+      renderPalette();
+      $('paletteInput').focus();
+    }
+    function exitGroup() {
+      if (!paletteGroup) return;
+      if (paletteGroup.onRevert) paletteGroup.onRevert();
+      paletteGroup = null;
+      $('paletteInput').value = '';
+      paletteIndex = 0;
+      renderPalette();
+    }
+    function renderPalette() {
+      const query = $('paletteInput').value;
+      const source = paletteGroup ? paletteGroup.items : getRootCommands();
+      $('paletteCrumb').textContent = paletteGroup ? paletteGroup.title : '';
+      $('paletteCrumb').classList.toggle('hidden', !paletteGroup);
+      $('paletteBackHint').classList.toggle('hidden', !paletteGroup);
+      paletteFiltered = source.map(item => ({ item, score: Math.max(fuzzyScore(query, item.label), item.keywords ? fuzzyScore(query, item.keywords) * 0.7 : 0) })).filter(x => x.score > 0).sort((a, b) => b.score - a.score).map(x => x.item);
+      if (paletteIndex >= paletteFiltered.length) paletteIndex = Math.max(0, paletteFiltered.length - 1);
+      const list = $('paletteList');
+      list.replaceChildren();
+      $('paletteCount').textContent = `${paletteFiltered.length} ${paletteFiltered.length === 1 ? 'item' : 'items'}`;
+      if (paletteFiltered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'px-3 py-6 text-center text-xs text-[var(--dim)]';
+        empty.textContent = 'No matching commands';
+        list.appendChild(empty);
+        return;
+      }
+      paletteFiltered.forEach((item, idx) => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.role = 'option';
+        row.dataset.active = String(idx === paletteIndex);
+        row.className = 'palette-item w-full px-3 py-2 rounded-lg text-left text-xs text-[var(--dim)] hover:text-[var(--text)] flex items-center justify-between gap-3 cursor-pointer transition-colors';
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2.5 min-w-0';
+        if (item.active) {
+          const check = document.createElement('span');
+          check.className = 'w-1.5 h-1.5 rounded-full bg-[var(--accent)] shrink-0';
+          left.appendChild(check);
+        }
+        const label = document.createElement('span');
+        label.className = 'truncate';
+        label.textContent = item.label;
+        left.appendChild(label);
+        const right = document.createElement('div');
+        right.className = 'flex items-center gap-2 shrink-0';
+        if (item.themeName) {
+          const bubble = document.createElement('span');
+          bubble.className = 'inline-flex items-center gap-1 px-1.5 py-1 rounded-full border border-[var(--muted)]/50';
+          renderThemeBubble(bubble, item.themeName);
+          right.appendChild(bubble);
+        } else if (item.badge) {
+          const b = document.createElement('span');
+          b.className = 'text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg)]/60 text-[var(--dim)]';
+          b.textContent = item.badge;
+          right.appendChild(b);
+        }
+        if (item.kbd) {
+          const k = document.createElement('kbd');
+          k.className = 'keychip';
+          k.textContent = item.kbd;
+          right.appendChild(k);
+        }
+        row.append(left, right);
+        row.addEventListener('mouseenter', () => {
+          if (paletteIndex !== idx) {
+            paletteIndex = idx;
+            highlightPaletteRow();
+          }
+        });
+        row.addEventListener('click', () => item.run());
+        list.appendChild(row);
+      });
+      if (paletteGroup && paletteGroup.onHover && paletteFiltered[paletteIndex]) {
+        paletteGroup.onHover(paletteFiltered[paletteIndex]);
+      }
+    }
+    function highlightPaletteRow() {
+      const rows = $('paletteList').children;
+      for (let i = 0; i < rows.length; i++) {
+        rows[i].dataset.active = String(i === paletteIndex);
+      }
+      const activeRow = rows[paletteIndex];
+      if (activeRow) activeRow.scrollIntoView({ block: 'nearest' });
+      if (paletteGroup && paletteGroup.onHover && paletteFiltered[paletteIndex]) {
+        paletteGroup.onHover(paletteFiltered[paletteIndex]);
+      }
+    }
+    const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
+    const modLabel = isMac ? '⌘' : 'ctrl';
+    $('paletteHintKbd').textContent = `${modLabel}+k`;
+    function renderFooterKeytips() {
+      const container = $('footerKeytips');
+      container.replaceChildren();
+      const restartKey = cfg.quickRestart !== 'off' ? cfg.quickRestart : null;
+      $('pauseRestartKey').textContent = restartKey || 'enter';
+      let tips = [];
+      if (paletteOpen) {
+        tips = [ { keys: ['↑', '↓'], text: 'navigate' }, { keys: ['enter'], text: 'select' }, { keys: ['esc'], text: 'close' } ];
+      } else if (modalStack.length > 0) {
+        tips = [ { keys: ['tab'], text: 'focus' }, { keys: ['enter'], text: 'confirm' }, { keys: ['esc'], text: 'close' } ];
+      } else if (state.phase === 'paused') {
+        tips = [ { keys: ['space'], text: 'resume' }, ...(restartKey ? [{ keys: [restartKey], text: 'restart' }] : []), { keys: [`${modLabel}+k`], text: 'commands' } ];
+      } else if (state.phase === 'over') {
+        tips = [ ...(restartKey ? [{ keys: [restartKey], text: 'quick restart' }] : []), { keys: ['space'], text: 'run again' }, { keys: [`${modLabel}+k`], text: 'commands' } ];
+      } else {
+        tips = [ { keys: ['space', '↑'], text: 'jump' }, { keys: ['↓'], text: 'duck' }, ...(restartKey ? [{ keys: [restartKey], text: 'restart' }] : []), { keys: ['esc'], text: state.phase === 'run' ? 'pause' : 'commands' }, { keys: [`${modLabel}+k`], text: 'palette' } ];
+      }
+      for (const tip of tips) {
+        const span = document.createElement('span');
+        span.className = 'inline-flex items-center gap-1';
+        tip.keys.forEach((k, idx) => {
+          if (idx > 0) {
+            const sep = document.createElement('span');
+            sep.className = 'opacity-40';
+            sep.textContent = '/';
+            span.appendChild(sep);
+          }
+          const kbd = document.createElement('kbd');
+          kbd.className = 'keychip';
+          kbd.textContent = k;
+          span.appendChild(kbd);
+        });
+        const lbl = document.createElement('span');
+        lbl.className = 'ml-0.5';
+        lbl.textContent = tip.text;
+        span.appendChild(lbl);
+        container.appendChild(span);
+      }
+    }
+    function setChromeInert(isInert) {
+      for (const id of ['chromeHeader', 'chromeNav', 'chromeFooter']) {
+        const el = $(id);
+        if (el) el.inert = isInert;
+      }
+    }
+    let lastMousePos = null;
+    let wakeTimer = null;
+    function handlePointerWake(e) {
+      if (state.phase !== 'run' || e.pointerType === 'touch') return;
+      if (!lastMousePos) { lastMousePos = { x: e.clientX, y: e.clientY }; return; }
+      const dist = Math.hypot(e.clientX - lastMousePos.x, e.clientY - lastMousePos.y);
+      if (dist > 24) {
+        lastMousePos = { x: e.clientX, y: e.clientY };
+        document.body.classList.add('chrome-awake');
+        setChromeInert(false);
+        clearTimeout(wakeTimer);
+        wakeTimer = setTimeout(() => {
+          if (state.phase === 'run') {
+            document.body.classList.remove('chrome-awake');
+            setChromeInert(true);
+          }
+        }, 1800);
+      }
+    }
+    const cv = $('gameCanvas');
+    const g = cv.getContext('2d');
+    const LOGICAL_W = 880;
+    const LOGICAL_H = 240;
+    const FLOOR_Y = 200;
+    const CARET_X = 76;
+    const JUMP_BUFFER_MS = 95;
+    const OVER_LOCKOUT_MS = 450;
+    const GROUND_OBS = [ ['{', 32, 40], ['#', 36, 36], [';', 28, 52], ['&&', 54, 36], ['[ ]', 64, 42], ['}', 32, 54], ['=>', 52, 38], ['<>', 50, 36] ];
+    const state = { phase: 'ready', y: 0, vy: 0, t: 0, dist: 0, speed: 380, peakSpeed: 380, cleared: 0, closeCalls: 0, bonusPts: 0, airTime: 0, obs: [], nextGap: 140, overAt: 0, hitObs: null, shake: 0, samples: [], lastSampleT: 0, events: [] };
+    let downHeld = false;
+    let jumpBufferedAt = 0;
+    let rafId = null;
+    let lastFrameTs = 0;
+    let blinkOn = true;
+    let blinkTimer = null;
+    function bestKey() { return [cfg.mode, cfg.mode === 'time' ? cfg.secs : '', cfg.ducks, cfg.fast].join('|'); }
+    function computeScore() { const distPts = Math.floor(state.dist / 18); return distPts + state.bonusPts; }
+    function resizeCanvas() {
+      const rect = cv.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const cssW = Math.max(300, rect.width);
+      const cssH = cssW * (LOGICAL_H / LOGICAL_W);
+      cv.width = Math.round(cssW * dpr);
+      cv.height = Math.round(cssH * dpr);
+      const scaleX = (cssW * dpr) / LOGICAL_W;
+      const scaleY = (cssH * dpr) / LOGICAL_H;
+      g.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+      draw();
+    }
+    function startBlink() {
+      stopBlink();
+      blinkOn = true;
+      blinkTimer = setInterval(() => { if (state.phase === 'ready') { blinkOn = !blinkOn; draw(); } }, 540);
+    }
+    function stopBlink() { if (blinkTimer) { clearInterval(blinkTimer); blinkTimer = null; } blinkOn = true; }
+    function startLoop() { if (rafId) return; lastFrameTs = performance.now(); rafId = requestAnimationFrame(loop); }
+    function stopLoop() { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
+    function resetGame() {
+      stopLoop();
+      state.phase = 'ready';
+      state.y = 0; state.vy = 0; state.t = 0; state.dist = 0;
+      state.speed = cfg.fast ? 520 : 380;
+      state.peakSpeed = state.speed;
+      state.cleared = 0; state.closeCalls = 0; state.bonusPts = 0; state.airTime = 0;
+      state.obs = []; state.nextGap = 130; state.hitObs = null; state.shake = 0;
+      state.samples = [{ t: 0, speed: state.speed }];
+      state.lastSampleT = 0; state.events = [];
+      downHeld = false; jumpBufferedAt = 0; lastMousePos = null;
+      document.body.classList.remove('is-playing', 'chrome-awake');
+      setChromeInert(false);
+      $('pauseOverlay').classList.add('hidden');
+      $('resultPanel').classList.add('hidden');
+      $('readyPanel').classList.remove('hidden');
+      const mods = [ cfg.mode === 'time' ? `${cfg.secs}s timed` : 'endless', cfg.ducks ? 'flyers on' : 'ground only', cfg.fast ? 'fast speed' : 'standard speed' ];
+      $('readyMeta').textContent = mods.join(' · ');
+      updateHud();
+      renderFooterKeytips();
+      startBlink();
+      draw();
+    }
+    function startGame() {
+      stopBlink();
+      state.phase = 'run';
+      $('readyPanel').classList.add('hidden');
+      $('resultPanel').classList.add('hidden');
+      $('pauseOverlay').classList.add('hidden');
+      document.body.classList.add('is-playing');
+      document.body.classList.remove('chrome-awake');
+      setChromeInert(true);
+      renderFooterKeytips();
+      startLoop();
+    }
+    function pauseGame() {
+      if (state.phase !== 'run') return;
+      state.phase = 'paused';
+      downHeld = false;
+      stopLoop();
+      document.body.classList.remove('is-playing', 'chrome-awake');
+      setChromeInert(false);
+      $('pauseOverlay').classList.remove('hidden');
+      renderFooterKeytips();
+      draw();
+    }
+    function resumeGame() { if (state.phase !== 'paused') return; state.phase = 'run'; $('pauseOverlay').classList.add('hidden'); document.body.classList.add('is-playing'); document.body.classList.remove('chrome-awake'); setChromeInert(true); renderFooterKeytips(); startLoop(); }
+    function endGame(reasonText, hitObstacle = null) {
+      state.phase = 'over';
+      state.overAt = performance.now();
+      state.hitObs = hitObstacle;
+      downHeld = false;
+      state.samples.push({ t: state.t, speed: state.speed });
+      document.body.classList.remove('is-playing', 'chrome-awake');
+      setChromeInert(false);
+      if (hitObstacle) { state.shake = 7; beep(150, 0.14, 'sawtooth', 0.05); } else { beep(660, 0.08, 'triangle', 0.05); setTimeout(() => beep(880, 0.12, 'triangle', 0.05), 85); }
+      const score = computeScore();
+      const k = bestKey();
+      const prevBest = bests[k] || 0;
+      const isPB = score > prevBest;
+      if (isPB) { bests[k] = score; saveStorage(); toast(`New personal best: ${score}`, 'accent'); }
+      updateHud();
+      renderResultPanel({ score, prevBest, isPB, reasonText });
+      renderFooterKeytips();
+      if (state.shake > 0) { startLoop(); } else { stopLoop(); draw(); }
+    }
+    function executeJump() { state.vy = 760; jumpBufferedAt = 0; state.events.push({ t: state.t, type: 'jump' }); beep(420, 0.055, 'triangle', 0.04); }
+    function requestJump() {
+      if (state.phase === 'ready') { startGame(); executeJump(); return; }
+      if (state.phase === 'paused') { resumeGame(); return; }
+      if (state.phase === 'over') { if (performance.now() - state.overAt > OVER_LOCKOUT_MS) { resetGame(); startGame(); executeJump(); } return; }
+      if (state.y === 0) { executeJump(); } else { jumpBufferedAt = performance.now(); }
+    }
+    function releaseJump() { if (state.vy > 420) state.vy = 420; }
+    function setDuck(active) { if (active && !downHeld && state.phase === 'run') { state.events.push({ t: state.t, type: 'duck' }); } downHeld = active; }
+    function spawnObstacle() {
+      const canFly = cfg.ducks && state.dist > 1100 && Math.random() < 0.28;
+      if (canFly) {
+        state.obs.push({ x: LOGICAL_W + 24, w: 52, h: 30, lift: 36, ch: '~', fly: true, phase: Math.random() * Math.PI * 2, cleared: false, minGap: 999 });
+      } else {
+        const [ch, w, h] = GROUND_OBS[(Math.random() * GROUND_OBS.length) | 0];
+        state.obs.push({ x: LOGICAL_W + 24, w, h, lift: 0, ch, fly: false, phase: 0, cleared: false, minGap: 999 });
+      }
+      state.nextGap = state.speed * (0.72 + Math.random() * 0.66);
+    }
+    function step(dt) {
+      let stepDt = dt;
+      let hitTimeCap = false;
+      if (cfg.mode === 'time' && state.t + stepDt >= cfg.secs) { stepDt = Math.max(0, cfg.secs - state.t); hitTimeCap = true; }
+      const base = cfg.fast ? 520 : 380;
+      state.speed = Math.min(base + state.t * 7.5, base + 400);
+      if (state.speed > state.peakSpeed) state.peakSpeed = state.speed;
+      state.t += stepDt;
+      state.dist += state.speed * stepDt;
+      state.nextGap -= state.speed * stepDt;
+      if (state.t - state.lastSampleT >= 0.35) { state.lastSampleT = state.t; state.samples.push({ t: state.t, speed: state.speed }); }
+      if (state.nextGap <= 0 && !hitTimeCap) { spawnObstacle(); }
+      if (state.y > 0 || state.vy > 0) { state.airTime += stepDt; state.vy -= (downHeld ? 5300 : 2600) * stepDt; state.y += state.vy * stepDt; if (state.y <= 0) { state.y = 0; state.vy = 0; if (jumpBufferedAt && performance.now() - jumpBufferedAt <= JUMP_BUFFER_MS) { executeJump(); } } }
+      const isDuck = downHeld && state.y === 0;
+      const pLeft = isDuck ? CARET_X - 4 : CARET_X + 2;
+      const pRight = isDuck ? CARET_X + 22 : CARET_X + 14;
+      const pHeight = isDuck ? 26 : 50;
+      for (const o of state.obs) {
+        o.x -= state.speed * stepDt;
+        const bob = o.fly ? Math.sin(state.t * 6 + o.phase) * 3 : 0;
+        const oLift = o.lift + bob;
+        if (pRight > o.x && pLeft < o.x + o.w) { const vGap = o.fly ? (oLift - (state.y + pHeight)) : (state.y - (oLift + o.h)); if (vGap >= 0 && vGap < o.minGap) o.minGap = vGap; }
+        if ( pRight > o.x + 3 && pLeft < o.x + o.w - 3 && state.y + pHeight - 2 > oLift + 2 && state.y + 2 < oLift + o.h - 2 ) { return endGame(`hit ${o.ch}`, o); }
+        if (!o.cleared && o.x + o.w < pLeft) { o.cleared = true; state.cleared += 1; const pts = (o.fly ? 35 : 25) + (cfg.fast ? 10 : 0); state.bonusPts += pts; if (o.minGap <= 16) { state.closeCalls += 1; state.bonusPts += 15; state.events.push({ t: state.t, type: 'close' }); } }
+      }
+      state.obs = state.obs.filter(o => o.x + o.w > -24);
+      updateHud();
+      if (hitTimeCap) { state.t = cfg.secs; endGame('time up', null); }
+    }
+    function updateHud() {
+      const score = computeScore();
+      const pb = bests[bestKey()] || 0;
+      if (cfg.mode === 'time') { const remaining = Math.max(0, cfg.secs - state.t); $('hudPrimary').textContent = state.phase === 'run' && remaining < 5 ? remaining.toFixed(1) : String(Math.ceil(remaining)); $('hudSecondary').textContent = `score ${score}`; } else { $('hudPrimary').textContent = String(score); $('hudSecondary').textContent = state.phase === 'run' || state.phase === 'over' ? `${state.t.toFixed(1)}s` : ''; }
+      const streakEl = $('hudStreak');
+      if (state.closeCalls > 0 && state.phase === 'run') { streakEl.textContent = `+${state.closeCalls} close`; streakEl.classList.remove('hidden'); } else { streakEl.classList.add('hidden'); }
+      $('hudBest').textContent = pb ? `best ${pb}` : '';
+    }
+    function renderResultPanel({ score, prevBest, isPB, reasonText }) {
+      $('readyPanel').classList.add('hidden');
+      $('resultPanel').classList.remove('hidden');
+      $('resScore').textContent = String(score);
+      $('resPbBadge').classList.toggle('hidden', !isPB);
+      $('resReason').textContent = reasonText;
+      if (isPB && prevBest > 0) { $('resDelta').textContent = `+${score - prevBest} over best`; } else if (prevBest > 0) { $('resDelta').textContent = `best ${prevBest}`; } else { $('resDelta').textContent = 'first recorded run'; }
+      $('resCleared').textContent = String(state.cleared);
+      $('resTime').textContent = `${state.t.toFixed(1)}s`;
+      $('resPeak').textContent = `${Math.round(state.peakSpeed)} px/s`;
+      const airPct = state.t > 0 ? Math.round((state.airTime / state.t) * 100) : 0;
+      $('resAir').textContent = `${airPct}% · ${state.closeCalls}`;
+      const mods = [ cfg.mode === 'time' ? `time ${cfg.secs}s` : 'endless', cfg.ducks ? 'flyers' : 'no flyers', cfg.fast ? 'fast' : 'normal' ];
+      $('resMods').textContent = mods.join(' · ');
+      $('resChartMeta').textContent = `${state.events.filter(e => e.type === 'jump').length} jumps · ${state.events.filter(e => e.type === 'duck').length} ducks`;
+      renderSparkline($('resChartWrap'));
+    }
+    function renderSparkline(container) {
+      container.replaceChildren();
+      const W = 420, H = 60, padX = 10, padY = 10;
+      const maxT = Math.max(0.5, state.t);
+      const minSpd = cfg.fast ? 500 : 360;
+      const maxSpd = Math.max(minSpd + 80, state.peakSpeed + 20);
+      const xOf = t => padX + (t / maxT) * (W - padX * 2);
+      const yOf = spd => H - padY - ((spd - minSpd) / (maxSpd - minSpd)) * (H - padY * 2);
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      svg.setAttribute('preserveAspectRatio', 'none');
+      svg.setAttribute('class', 'w-full h-full block');
+      const baseLine = document.createElementNS(ns, 'line');
+      baseLine.setAttribute('x1', String(padX));
+      baseLine.setAttribute('x2', String(W - padX));
+      baseLine.setAttribute('y1', String(H - padY));
+      baseLine.setAttribute('y2', String(H - padY));
+      baseLine.setAttribute('stroke', 'var(--muted)');
+      baseLine.setAttribute('stroke-opacity', '0.45');
+      baseLine.setAttribute('stroke-dasharray', '3 3');
+      svg.appendChild(baseLine);
+      for (const ev of state.events) {
+        const x = xOf(ev.t);
+        const tick = document.createElementNS(ns, 'line');
+        tick.setAttribute('x1', x.toFixed(1));
+        tick.setAttribute('x2', x.toFixed(1));
+        tick.setAttribute('y1', String(H - 3));
+        tick.setAttribute('y2', String(ev.type === 'close' ? H - 14 : ev.type === 'jump' ? H - 10 : H - 7));
+        tick.setAttribute('stroke', ev.type === 'close' ? 'var(--accent)' : 'var(--dim)');
+        tick.setAttribute('stroke-opacity', ev.type === 'close' ? '0.95' : '0.45');
+        tick.setAttribute('stroke-width', ev.type === 'close' ? '2' : '1.25');
+        svg.appendChild(tick);
+      }
+      const pts = state.samples.map(s => `${xOf(s.t).toFixed(1)},${yOf(s.speed).toFixed(1)}`).join(' ');
+      if (state.samples.length > 1) {
+        const poly = document.createElementNS(ns, 'polyline');
+        poly.setAttribute('fill', 'none');
+        poly.setAttribute('stroke', 'var(--accent)');
+        poly.setAttribute('stroke-width', '2');
+        poly.setAttribute('stroke-linecap', 'round');
+        poly.setAttribute('stroke-linejoin', 'round');
+        poly.setAttribute('points', pts);
+        svg.appendChild(poly);
+      }
+      const last = state.samples[state.samples.length - 1] || { t: state.t, speed: state.speed };
+      const dot = document.createElementNS(ns, 'circle');
+      dot.setAttribute('cx', xOf(last.t).toFixed(1));
+      dot.setAttribute('cy', yOf(last.speed).toFixed(1));
+      dot.setAttribute('r', '4');
+      dot.setAttribute('fill', state.hitObs ? 'var(--error)' : 'var(--accent)');
+      svg.appendChild(dot);
+      container.appendChild(svg);
+    }
+    function drawRoundedBox(x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); g.fill(); }
+    function draw() {
+      g.save();
+      g.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+      if (state.shake > 0.2) { const ox = (Math.random() - 0.5) * state.shake; const oy = (Math.random() - 0.5) * state.shake; g.translate(ox, oy); }
+      g.fillStyle = col.muted;
+      g.fillRect(0, FLOOR_Y, LOGICAL_W, 2);
+      const dashStride = 48;
+      for (let x = -(state.dist % dashStride); x < LOGICAL_W; x += dashStride) { g.fillRect(x, FLOOR_Y + 11, 14, 2); }
+      g.font = '500 19px "Roboto Mono", ui-monospace, monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      for (const o of state.obs) {
+        const bob = o.fly ? Math.sin(state.t * 6 + o.phase) * 3 : 0;
+        const top = FLOOR_Y - (o.lift + bob) - o.h;
+        const isHit = state.hitObs === o;
+        if (o.fly) { g.save(); g.globalAlpha = 0.35; g.fillStyle = isHit ? col.error : col.accent; drawRoundedBox(o.x + 8, FLOOR_Y + 4, o.w - 16, 3, 2); g.restore(); }
+        g.fillStyle = isHit ? col.error : (o.fly ? col.dim : col.muted);
+        drawRoundedBox(o.x, top, o.w, o.h, 6);
+        g.fillStyle = col.surface;
+        drawRoundedBox(o.x + 3, top + 2, o.w - 6, o.h - 8, 4);
+        if (o.fly && !isHit) { g.fillStyle = col.accent; g.fillRect(o.x + 10, top + 2, o.w - 20, 2); }
+        g.fillStyle = isHit ? col.error : (o.fly ? col.accent : col.text);
+        g.fillText(o.ch, o.x + o.w / 2, top + o.h / 2 - 2);
+      }
+      const isDuck = downHeld && state.y === 0;
+      const h = isDuck ? 28 : 52;
+      const top = FLOOR_Y - state.y - h;
+      if (state.y > 4) { g.save(); const factor = Math.max(0.2, 1 - state.y / 140); g.globalAlpha = 0.28 * factor; g.fillStyle = col.accent; drawRoundedBox(CARET_X + 2, FLOOR_Y + 4, 14 * factor + 2, 3, 2); g.restore(); }
+      const showCaret = state.phase !== 'ready' || blinkOn;
+      g.save();
+      if (!showCaret) g.globalAlpha = 0.25;
+      g.fillStyle = state.hitObs ? col.error : col.accent;
+      if (isDuck) { drawRoundedBox(CARET_X - 4, top, 28, h - 8, 4); } else { drawRoundedBox(CARET_X + 2, top, 12, h - 8, 3); }
+      const running = state.phase === 'run' && state.y === 0;
+      const legFrame = running ? Math.floor(state.dist / 28) % 2 : 0;
+      const leftLegH = running ? (legFrame ? 5 : 9) : 9;
+      const rightLegH = running ? (legFrame ? 9 : 5) : 9;
+      drawRoundedBox(CARET_X, FLOOR_Y - state.y - 9, 5, leftLegH, 2);
+      drawRoundedBox(CARET_X + 11, FLOOR_Y - state.y - 9, 5, rightLegH, 2);
+      g.restore();
+      g.restore();
+    }
+    function loop(ts) {
+      const dt = Math.min((ts - lastFrameTs) / 1000, 0.033);
+      lastFrameTs = ts;
+      if (state.phase === 'run') { step(dt); } else if (state.shake > 0) { state.shake *= 0.82; if (state.shake < 0.25) { state.shake = 0; draw(); stopLoop(); return; } } else { stopLoop(); return; }
+      draw();
+      rafId = requestAnimationFrame(loop);
+    }
+    function syncConfigUI() {
+      document.body.classList.toggle('focus-mode', cfg.focusMode);
+      document.querySelectorAll('[data-k]').forEach(btn => {
+        const { k, v } = btn.dataset;
+        const isRadio = btn.getAttribute('role') === 'radio';
+        const isActive = v ? String(cfg[k]) === v : Boolean(cfg[k]);
+        btn.setAttribute(isRadio ? 'aria-checked' : 'aria-pressed', String(isActive));
+      });
+      const isCustomDur = cfg.mode === 'time' && !PRESET_DURATIONS.includes(cfg.secs);
+      $('customDurLabel').textContent = isCustomDur ? `${cfg.secs}s` : 'custom';
+      $('btnCustomDuration').setAttribute('aria-pressed', String(isCustomDur));
+      $('durationsGroup').classList.toggle('hidden', cfg.mode !== 'time');
+      $('btnFocus').setAttribute('aria-pressed', String(cfg.focusMode));
+      $('btnSound').setAttribute('aria-pressed', String(cfg.sound));
+      $('soundLabel').textContent = cfg.sound ? 'sound' : 'mute';
+      $('soundIcon').textContent = cfg.sound ? '♫' : '♪';
+      renderFooterKeytips();
+    }
+    document.querySelectorAll('[data-k]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const { k, v } = btn.dataset;
+        cfg[k] = v ? (k === 'secs' ? Number(v) : v) : !cfg[k];
+        saveStorage();
+        syncConfigUI();
+        resetGame();
+        if (e.detail) btn.blur();
+      });
+    });
+    $('btnCustomDuration').addEventListener('click', e => { if (e.detail) e.currentTarget.blur(); openCustomDurationModal(); });
+    $('btnFocus').addEventListener('click', e => { cfg.focusMode = !cfg.focusMode; saveStorage(); syncConfigUI(); toast(`Focus mode: ${cfg.focusMode ? 'on' : 'off'}`); if (e.detail) e.currentTarget.blur(); });
+    $('btnSound').addEventListener('click', e => { cfg.sound = !cfg.sound; saveStorage(); syncConfigUI(); if (cfg.sound) beep(520, 0.06); toast(`Audio: ${cfg.sound ? 'on' : 'off'}`); if (e.detail) e.currentTarget.blur(); });
+    $('btnPalette').addEventListener('click', e => { if (e.detail) e.currentTarget.blur(); openPalette(); });
+    $('btnThemeIndicator').addEventListener('click', e => { if (e.detail) e.currentTarget.blur(); openPalette('theme'); });
+    $('logoReset').addEventListener('click', e => { e.preventDefault(); resetGame(); e.currentTarget.blur(); });
+    $('resBtnRestart').addEventListener('click', e => { if (e.detail) e.currentTarget.blur(); resetGame(); });
+    $('resBtnPalette').addEventListener('click', e => { if (e.detail) e.currentTarget.blur(); openPalette(); });
+    $('paletteInput').addEventListener('input', () => { paletteIndex = 0; renderPalette(); });
+    $('paletteBackdrop').addEventListener('click', e => { if (e.target === $('paletteBackdrop')) closePalette(); });
+    $('modalCloseBtn').addEventListener('click', closeTopModal);
+    $('modalBackdrop').addEventListener('click', e => { if (e.target === $('modalBackdrop')) closeTopModal(); });
+    function isQuickRestartKey(e) {
+      if (cfg.quickRestart === 'off') return false;
+      if (cfg.quickRestart === 'tab' && e.code === 'Tab' && !e.shiftKey && !e.metaKey && !e.ctrlKey) return true;
+      if (cfg.quickRestart === 'enter' && e.code === 'Enter') return true;
+      if (cfg.quickRestart === 'esc' && e.code === 'Escape') return true;
+      return false;
+    }
+    window.addEventListener('keydown', e => {
+      const mod = e.metaKey || e.ctrlKey;
+      if ((mod && e.key.toLowerCase() === 'k') || (mod && e.shiftKey && e.key.toLowerCase() === 'p')) { e.preventDefault(); if (paletteOpen) closePalette(); else if (modalStack.length === 0) openPalette(); return; }
+      if (paletteOpen) {
+        if (e.code === 'Escape') { e.preventDefault(); closePalette(); } else if (e.code === 'ArrowDown') { e.preventDefault(); if (paletteFiltered.length > 0) { paletteIndex = (paletteIndex + 1) % paletteFiltered.length; highlightPaletteRow(); } } else if (e.code === 'ArrowUp') { e.preventDefault(); if (paletteFiltered.length > 0) { paletteIndex = (paletteIndex - 1 + paletteFiltered.length) % paletteFiltered.length; highlightPaletteRow(); } } else if (e.code === 'Enter') { e.preventDefault(); if (paletteFiltered[paletteIndex]) paletteFiltered[paletteIndex].run(); } else if (e.code === 'Backspace' && $('paletteInput').value === '' && paletteGroup) { e.preventDefault(); exitGroup(); }
+        return;
+      }
+      if (modalStack.length > 0) {
+        if (e.code === 'Escape') { e.preventDefault(); closeTopModal(); } else if (e.code === 'Tab') { const focusable = getFocusable($('modalCard')); if (focusable.length === 0) return; const first = focusable[0], last = focusable[focusable.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
+        return;
+      }
+      const inButton = e.target && e.target.tagName === 'BUTTON';
+      if (inButton && state.phase !== 'run' && (e.code === 'Space' || e.code === 'Enter')) { return; }
+      if (isQuickRestartKey(e)) { if (!(e.code === 'Escape' && state.phase === 'run')) { e.preventDefault(); resetGame(); return; } }
+      if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); if (!e.repeat) requestJump(); } else if (['ArrowDown', 'KeyS'].includes(e.code)) { e.preventDefault(); setDuck(true); } else if (e.code === 'Escape') { e.preventDefault(); if (state.phase === 'run') pauseGame(); else if (state.phase === 'paused') resumeGame(); else openPalette(); } else if (e.code === 'Enter' && state.phase === 'over') { e.preventDefault(); resetGame(); }
+    });
+    window.addEventListener('keyup', e => { if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) releaseJump(); if (['ArrowDown', 'KeyS'].includes(e.code)) setDuck(false); });
+    function revealTouchControls() { $('touchControls').classList.remove('hidden'); }
+    if (window.matchMedia('(pointer: coarse)').matches) { revealTouchControls(); }
+    window.addEventListener('pointermove', handlePointerWake, { passive: true });
+    window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') revealTouchControls(); }, { passive: true });
+    for (const el of [cv, $('tJump')]) { el.addEventListener('pointerdown', e => { e.preventDefault(); requestJump(); }); el.addEventListener('pointerup', releaseJump); el.addEventListener('pointercancel', releaseJump); }
+    $('tDuck').addEventListener('pointerdown', e => { e.preventDefault(); setDuck(true); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) { $('tDuck').addEventListener(ev, () => setDuck(false)); }
+    $('tPause').addEventListener('click', e => { if (state.phase === 'run') pauseGame(); else if (state.phase === 'paused') resumeGame(); if (e.detail) e.currentTarget.blur(); });
+    window.addEventListener('blur', () => { setDuck(false); pauseGame(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+    window.addEventListener('resize', resizeCanvas);
+    loadStorage();
+    applyTheme(cfg.theme, { persist: true });
+    syncConfigUI();
+    resizeCanvas();
+    resetGame();
+    if (document.fonts && document.fonts.ready) { document.fonts.ready.then(() => draw()); }
+  })();
+  </script>
+</body>
+</html>
