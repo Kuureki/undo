@@ -361,7 +361,7 @@ export default function CaretRun() {
       <style>{CSS}</style>
       <header className="fade">
         <div className="logo">
-          caret<b>run</b>
+          did.undo<b>.it</b>
         </div>
       </header>
       <nav className="fade" aria-label="Game settings">

@@ -23,7 +23,7 @@ const robotoMono = Roboto_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "caretrun",
+  title: "did.undo.it",
   description:
     "A minimal endless runner: a text caret jumps over keycaps and ducks under flying ones, in endless or timed runs.",
 };
