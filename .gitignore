@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local font staging dir (copies live in public/assets/fonts)
+/assets/
