@@ -36,10 +36,27 @@ export function ThemePicker() {
     }
   }, [open, active]);
 
+  useEffect(() => {
+    const sync = () => setActive(currentTheme());
+    window.addEventListener("storage", sync);
+    // attribute changes from outside the picker (reset all) may not fire storage on same tab
+    const observer = new MutationObserver(() => sync());
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    sync();
+    return () => {
+      window.removeEventListener("storage", sync);
+      observer.disconnect();
+    };
+  }, []);
+
   return (
     <div className="relative">
       <button
         type="button"
+        suppressHydrationWarning
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}

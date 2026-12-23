@@ -140,6 +140,28 @@ export default function DinoGame() {
     };
   }, []);
 
+  useEffect(() => {
+    const freeze = () => {
+      if (startedRef.current && !gameRef.current.gameOver && !pausedRef.current) {
+        pausedRef.current = true;
+        setOverlay({
+          started: startedRef.current,
+          paused: true,
+          gameOver: gameRef.current.gameOver,
+          score: scoreOf(gameRef.current),
+        });
+      }
+    };
+    window.addEventListener("blur", freeze);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) freeze();
+    });
+    return () => {
+      window.removeEventListener("blur", freeze);
+      document.removeEventListener("visibilitychange", freeze);
+    };
+  }, []);
+
   return (
     <div className="flex flex-col items-center gap-2">
       <div className="relative">
@@ -180,8 +202,12 @@ export default function DinoGame() {
         )}
       </div>
       <div className="text-foreground flex gap-4">
-        <div ref={scoreRef}>Score: 0</div>
-        <div ref={bestRef}>Best: {readBest()}</div>
+        <div ref={scoreRef} suppressHydrationWarning>
+          Score: 0
+        </div>
+        <div ref={bestRef} suppressHydrationWarning>
+          Best: {readBest()}
+        </div>
       </div>
       <button
         type="button"

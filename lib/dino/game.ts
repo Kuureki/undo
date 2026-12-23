@@ -21,6 +21,7 @@ export interface DinoState {
   nightEmitted: boolean;
   alt: number;
   vy: number;
+  holdTime: number;
   jumpPressed: boolean;
   ducked: boolean;
   airborne: boolean;
@@ -42,9 +43,9 @@ export interface DinoInput {
 
 const W = 600;
 const GROUND_Y = 120;
-const JUMP_V = 420;
-const HOLD_V = 160;
-const GRAVITY = 1500;
+const JUMP_V = 600;
+const GRAVITY = 1800;
+const MAX_HOLD = 0.35;
 const BASE_SPEED = 240;
 const MAX_SPEED = 700;
 const SPEED_RAMP = 0.12;
@@ -73,6 +74,7 @@ export function createGame(): DinoState {
     nightEmitted: false,
     alt: 0,
     vy: 0,
+    holdTime: 0,
     jumpPressed: false,
     ducked: false,
     airborne: false,
@@ -130,16 +132,18 @@ export function tick(
   if (onGround) {
     s.alt = 0;
     s.vy = 0;
+    s.holdTime = 0;
     s.airborne = false;
     if (input.jump && !s.jumpPressed) {
       s.vy = JUMP_V;
       s.alt = 1;
+      s.holdTime = 0;
       s.airborne = true;
     }
   } else {
     s.airborne = true;
-    if (input.jump && s.vy > 0) {
-      s.vy = HOLD_V;
+    if (input.jump && s.vy > 0 && s.holdTime < MAX_HOLD) {
+      s.holdTime += dt;
     } else {
       s.vy -= GRAVITY * dt;
     }
@@ -160,7 +164,7 @@ export function tick(
 
   const dinoTop = GROUND_Y - (s.ducked ? DUCK_H : STAND_H) - s.alt;
   const dinoH = s.ducked ? DUCK_H : STAND_H;
-  const dinoRect = { x: 58, y: dinoTop, width: 34, height: dinoH };
+  const dinoRect = { x: 66, y: dinoTop, width: 20, height: dinoH };
   for (const o of s.obstacles) {
     const overlap =
       dinoRect.x < o.x + o.width &&
@@ -206,5 +210,5 @@ export function dinoHitbox(state: DinoState): {
 } {
   const dinoTop = GROUND_Y - (state.ducked ? DUCK_H : STAND_H) - Math.max(0, state.alt);
   const dinoH = state.ducked ? DUCK_H : STAND_H;
-  return { x: 58, y: dinoTop, width: 34, height: dinoH };
+  return { x: 66, y: dinoTop, width: 20, height: dinoH };
 }
