@@ -39,11 +39,13 @@ Each line gets its test in the owning task's steps.
 ### Task 1: Theme foundations and chrome wiring
 
 **Files:**
+
 - Modify: `app/globals.css`
 - Modify: `app/layout.tsx`
 - Modify: `app/page.tsx` (metadata only: title/description for the site)
 
 **Interfaces:**
+
 - Consumes: scaffold `globals.css` `@theme inline`, Geist classes on `<html>`
 - Produces: `[data-theme="chrome"|"night"|"crt"|"paper"]` var sets consumed by Task 2 (picker) and Task 4 (canvas palette); inline script contract: read localStorage key `dino-theme`, set `data-theme` on `<html>` before paint, default `chrome`
 
@@ -56,10 +58,12 @@ Each line gets its test in the owning task's steps.
 ### Task 2: Theme picker (DOM, keyboard-first)
 
 **Files:**
+
 - Create: `components/dino-runner/theme-picker.tsx`
 - Modify: `app/page.tsx` (render picker in shell)
 
 **Interfaces:**
+
 - Consumes: `[data-theme]` attribute contract from Task 1; localStorage key `dino-theme`
 - Produces: picker with four options; arrow keys move, Enter applies+closes, Esc closes without change; focus lands with visible `:focus-visible` ring; current theme marked; also exposed as a small always-visible control in the shell header
 
@@ -72,10 +76,12 @@ Each line gets its test in the owning task's steps.
 ### Task 3: Game core logic (`lib/dino/game.ts`), test-first
 
 **Files:**
+
 - Create: `lib/dino/game.ts`
 - Create: `tests/dino/game.test.ts`
 
 **Interfaces:**
+
 - Consumes: nothing from Tasks 1–2 (pure)
 - Produces: `createGame()` → state; `tick(state, input, dt)` → new state + events; `input` = `{ jump: boolean, duck: boolean }` held-flags; events `"collision" | "score" | "night"`; exports `scoreOf(state)`, `isNight(state)`, `obstaclesOf(state)` for renderer; signature `tick(state: DinoState, input: DinoInput, dt: number): { state: DinoState; events: GameEvent[] }`
 
@@ -88,11 +94,13 @@ Each line gets its test in the owning task's steps.
 ### Task 4: Canvas runner surface
 
 **Files:**
+
 - Create: `components/dino-runner/dino-game.tsx` (client component: canvas + shell wiring, rAF loop)
 - Create: `components/dino-runner/render.ts` (pure draw helpers taking palette object + state)
 - Modify: `app/page.tsx` homepage renders `<DinoGame/>`
 
 **Interfaces:**
+
 - Consumes: `lib/dino/game.ts` tick contract; `[data-theme]` + `--game-*` tokens; input flags from keyboard events
 - Produces: canvas 600×150 logical px scaled; palette read via `getComputedStyle(document.documentElement)` for every `--game-*` on boot, theme switch (Task 2 attribute mutation → MutationObserver or re-read each rAF switch check) and day/night re-read mid-run per settlement; Review Focus 2 rapid switch mid-run covered by re-read-before-draw each frame when attribute changed
 
@@ -104,10 +112,12 @@ Each line gets its test in the owning task's steps.
 ### Task 5: Overlays, score, high score, reset
 
 **Files:**
+
 - Modify: `components/dino-runner/dino-game.tsx` (overlay states)
 - Create: `components/dino-runner/score-store.ts` (localStorage best)
 
 **Interfaces:**
+
 - Consumes: game events `collision`, state `scoreOf`; localStorage keys `dino-best`, reset clears both stores
 - Produces: start overlay (Space to run hint), game over overlay (score, best, Space restart, keyboard focus inside), pause overlay with focused Resume button (Enter/Space activates, Esc unpauses; Review Focus 4 blur pauses scoring, Esc during game over no-op)
 
@@ -119,6 +129,7 @@ Each line gets its test in the owning task's steps.
 ### Task 6: Homepage shell, gates, capture
 
 **Files:**
+
 - Modify: `app/page.tsx` full homepage: header row (title, theme picker trigger, best score), game area, footer hint line; demo markup deleted
 - All gates
 
