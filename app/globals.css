@@ -1,8 +1,105 @@
 @import "tailwindcss";
 
+/* Chrome default theme (also the fallback): day palette in :root, night override in [data-theme="chrome"] */
 :root {
   --background: #ffffff;
   --foreground: #171717;
+
+  --game-sky-day: #eef3f7;
+  --game-sky-night: #0d1117;
+  --game-ground-day: #535353;
+  --game-ground-night: #8a8a8a;
+  --game-dino-day: #535353;
+  --game-dino-night: #d6d6d6;
+  --game-dino-detail-day: #ffffff;
+  --game-dino-detail-night: #1c2129;
+  --game-cactus-day: #2f6b4f;
+  --game-cactus-night: #7fc9a0;
+  --game-cactus-detail-day: #1e4633;
+  --game-cactus-detail-night: #4d7d63;
+  --game-ptero-day: #8a4b6e;
+  --game-ptero-night: #c98aa8;
+  --game-cloud-day: #ffffff;
+  --game-cloud-night: #2c3440;
+  --game-feedback-day: #e5484d;
+  --game-feedback-night: #ff9b9e;
+}
+
+[data-theme="chrome"] {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+[data-theme="night"] {
+  --background: #0d1117;
+  --foreground: #e6edf3;
+
+  --game-sky-day: #141a21;
+  --game-sky-night: #0a0d12;
+  --game-ground-day: #6b7280;
+  --game-ground-night: #4b5160;
+  --game-dino-day: #e6edf3;
+  --game-dino-night: #9aa7b5;
+  --game-dino-detail-day: #141a21;
+  --game-dino-detail-night: #0a0d12;
+  --game-cactus-day: #4ade80;
+  --game-cactus-night: #22c55e;
+  --game-cactus-detail-day: #14532d;
+  --game-cactus-detail-night: #0f3d21;
+  --game-ptero-day: #f472b6;
+  --game-ptero-night: #be185d;
+  --game-cloud-day: #1f2937;
+  --game-cloud-night: #111827;
+  --game-feedback-day: #f87171;
+  --game-feedback-night: #ef4444;
+}
+
+[data-theme="crt"] {
+  --background: #021402;
+  --foreground: #33ff33;
+
+  --game-sky-day: #021402;
+  --game-sky-night: #010a01;
+  --game-ground-day: #33ff33;
+  --game-ground-night: #1f9a1f;
+  --game-dino-day: #33ff33;
+  --game-dino-night: #1f9a1f;
+  --game-dino-detail-day: #021402;
+  --game-dino-detail-night: #010a01;
+  --game-cactus-day: #33ff33;
+  --game-cactus-night: #1f9a1f;
+  --game-cactus-detail-day: #010a01;
+  --game-cactus-detail-night: #000500;
+  --game-ptero-day: #33ff33;
+  --game-ptero-night: #1f9a1f;
+  --game-cloud-day: #010a01;
+  --game-cloud-night: #000500;
+  --game-feedback-day: #ff3333;
+  --game-feedback-night: #990000;
+}
+
+[data-theme="paper"] {
+  --background: #f4efe6;
+  --foreground: #1c1a17;
+
+  --game-sky-day: #faf7f0;
+  --game-sky-night: #e8e0d0;
+  --game-ground-day: #5b5346;
+  --game-ground-night: #3d382e;
+  --game-dino-day: #5b5346;
+  --game-dino-night: #3d382e;
+  --game-dino-detail-day: #faf7f0;
+  --game-dino-detail-night: #e8e0d0;
+  --game-cactus-day: #6b7f4f;
+  --game-cactus-night: #4a5a36;
+  --game-cactus-detail-day: #3d4631;
+  --game-cactus-detail-night: #2a3122;
+  --game-ptero-day: #8a6f5f;
+  --game-ptero-night: #5f4b3f;
+  --game-cloud-day: #ffffff;
+  --game-cloud-night: #e8e0d0;
+  --game-feedback-day: #b34040;
+  --game-feedback-night: #7a2c2c;
 }
 
 @theme inline {
@@ -10,13 +107,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
