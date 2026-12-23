@@ -3,12 +3,12 @@
 import { useEffect, useRef } from "react";
 
 const CSS = `
-:root{--bg:#1c1c1c;--surface:#242424;--muted:#4a4a4a;--dim:#7c7a70;--accent:#dfd7af;--text:#f0ede4}
+:root{--bg:#1c1c1c;--surface:#242424;--muted:#4a4a4a;--dim:#8f8c80;--accent:#dfd7af;--text:#f0ede4}
 :root[data-theme=paper]{--bg:#eeebe2;--surface:#e2ded2;--muted:#b9b4a5;--dim:#6d695e;--accent:#7a5c12;--text:#2b2a26}
-:root[data-theme=moss]{--bg:#1b211d;--surface:#232b26;--muted:#47554c;--dim:#80917f;--accent:#a8cf8e;--text:#e8efe4}
+:root[data-theme=moss]{--bg:#1b211d;--surface:#232b26;--muted:#47554c;--dim:#9aa88e;--accent:#a8cf8e;--text:#e8efe4}
 .wrap{width:100%;max-width:1600px;padding:24px 24px 16px;display:flex;flex-direction:column;min-height:100vh}
 header{display:flex;align-items:center;gap:12px}
-.logo{font:32px var(--font-lexend-deca),sans-serif;color:var(--text)}.logo b{color:var(--accent);font-weight:400}
+.logo{font:32px "Lexend Deca",sans-serif;color:var(--text)}.logo b{color:var(--accent);font-weight:400}
 nav{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:40px}
 .group{background:var(--surface);border-radius:10px;padding:6px 10px;display:flex;flex-wrap:wrap;gap:4px}
 .fade{transition:opacity .3s}.playing .fade{opacity:.18}
@@ -20,12 +20,12 @@ canvas{display:block;width:100%;height:240px;touch-action:none;cursor:pointer}
 .msg strong{display:block;font-size:40px;font-weight:500;color:var(--accent)}
 .touch{display:none;justify-content:center;gap:12px}.touch button{background:var(--surface);padding:16px 40px;user-select:none;touch-action:none}
 @media (pointer:coarse){.touch{display:flex}.keys{display:none}}
-.keys{text-align:center;line-height:2.2}kbd{font:11px var(--font-roboto-mono),monospace;background:var(--muted);color:var(--bg);padding:2px 6px;border-radius:3px}
+.keys{text-align:center;line-height:2.2}kbd{font:11px "Roboto Mono",monospace;background:var(--muted);color:var(--text);padding:2px 6px;border-radius:3px}
 footer{display:flex;justify-content:flex-end;gap:4px;margin-top:24px}
 button{font:inherit;color:var(--dim);background:none;border:0;cursor:pointer;padding:6px 10px;border-radius:6px}
 button:hover{color:var(--text)}button[aria-pressed=true]{color:var(--accent)}
 button:focus-visible{outline:2px solid var(--accent)}
-body{background:var(--bg);color:var(--dim);font:14px var(--font-roboto-mono),ui-monospace,monospace;min-height:100vh;display:flex;justify-content:center}
+body{background:var(--bg);color:var(--dim);font:14px "Roboto Mono",ui-monospace,monospace;min-height:100vh;display:flex;justify-content:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 `;
 
