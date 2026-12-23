@@ -19,13 +19,19 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <script
-        dangerouslySetInnerHTML={{
-          __html:
-            "try{var t=localStorage.getItem('dino-theme');document.documentElement.setAttribute('data-theme',['chrome','night','crt','paper'].indexOf(t)>-1?t:'chrome')}catch(e){}",
-        }}
-      />
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('dino-theme');document.documentElement.setAttribute('data-theme',['chrome','night','crt','paper'].indexOf(t)>-1?t:'chrome')}catch(e){}",
+          }}
+        />
+      </head>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
