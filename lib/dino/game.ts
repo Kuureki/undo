@@ -2,7 +2,7 @@
 // Obstacle sequence is deterministic so playthroughs are reproducible.
 
 export type ObstacleKind = "cactus" | "ptero";
-export type PteroBand = "low" | "high";
+export type PteroBand = "low" | "mid" | "high";
 
 export interface ObstacleView {
   type: ObstacleKind;
@@ -50,7 +50,7 @@ const BASE_SPEED = 240;
 const MAX_SPEED = 700;
 const SPEED_RAMP = 0.12;
 
-const sequence: Array<{ kind: ObstacleKind; band?: PteroBand }> = [
+export const sequence: Array<{ kind: ObstacleKind; band?: PteroBand }> = [
   { kind: "cactus" },
   { kind: "cactus" },
   { kind: "cactus" },
@@ -58,12 +58,13 @@ const sequence: Array<{ kind: ObstacleKind; band?: PteroBand }> = [
   { kind: "cactus" },
   { kind: "ptero", band: "high" },
   { kind: "cactus" },
+  { kind: "ptero", band: "mid" },
   { kind: "cactus" },
   { kind: "ptero", band: "low" },
 ];
 
 const cactusHeights = [34, 46];
-const pteroHeights: Record<PteroBand, number> = { low: 16, high: 22 };
+const pteroHeights: Record<PteroBand, number> = { low: 16, mid: 20, high: 22 };
 
 export function createGame(): DinoState {
   return {
@@ -100,7 +101,7 @@ function spawnNext(s: DinoState) {
   } else {
     const band = spec.band ?? "low";
     const h = pteroHeights[band];
-    const float = band === "low" ? 26 : 66;
+    const float = band === "low" ? 26 : band === "mid" ? 46 : 66;
     s.obstacles.push({ type: "ptero", band, x, width: 40, height: h, y: GROUND_Y - float - h });
   }
 }

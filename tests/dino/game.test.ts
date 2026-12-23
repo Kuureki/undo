@@ -8,6 +8,7 @@ import {
   airborne,
   velocityY,
   dinoHitbox,
+  sequence,
 } from "../../lib/dino/game";
 
 const run = (seed: number, input: { jump: boolean; duck: boolean }, dt: number, count: number) => {
@@ -137,4 +138,11 @@ test("cacti spawn in singles and clusters and pterodactyls appear in bands", () 
   const obs = obstaclesOf(s);
   const kinds = new Set(obs.map((o) => o.type));
   expect(kinds.has("cactus")).toBe(true);
+});
+
+test("the obstacle sequence uses low, mid and high pterodactyl bands", () => {
+  const bands = sequence.filter((s) => s.kind === "ptero").map((s) => s.band);
+  expect(bands).toContain("low");
+  expect(bands).toContain("mid");
+  expect(bands).toContain("high");
 });
