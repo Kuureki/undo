@@ -49,7 +49,7 @@ export function ThemePicker() {
             setOpen(true);
           }
         }}
-        className="border-foreground/30 bg-background text-foreground focus-visible:ring-foreground rounded border px-2 py-1 focus-visible:ring-2 focus-visible:ring-offset-2"
+        className="border-foreground/30 bg-background text-foreground focus-visible:ring-foreground cursor-pointer rounded border px-2 py-1 select-none focus-visible:ring-2 focus-visible:ring-offset-2"
       >
         Theme: {labels[active]}
       </button>
@@ -83,7 +83,7 @@ export function ThemePicker() {
               role="option"
               aria-selected={active === theme}
               tabIndex={-1}
-              className={`cursor-pointer px-2 py-1 ${active === theme ? "bg-foreground/10" : ""} focus-visible:ring-foreground focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none`}
+              className={`cursor-pointer px-2 py-1 select-none ${active === theme ? "bg-foreground/10" : ""} focus-visible:ring-foreground focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none`}
               onClick={() => apply(theme)}
               onFocus={() => setActive(theme)}
             >
