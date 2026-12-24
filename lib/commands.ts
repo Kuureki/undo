@@ -42,7 +42,7 @@ export function buildThemeGroup(ctx: CommandContext): CommandGroup {
       const theme = THEMES[name];
       return {
         label: theme.name,
-        keywords: `${theme.scheme} theme`,
+        keywords: `${theme.name.replaceAll("_", " ")} ${theme.scheme} theme`,
         themeName: theme.name,
         active: ctx.cfg.theme === theme.name,
         run: () => {
@@ -131,7 +131,7 @@ export function buildRootCommands(ctx: CommandContext): CommandItem[] {
   return [
     {
       label: "Theme…",
-      keywords: "color palette appearance dark light paper moss alduin",
+      keywords: "color palette appearance dark light monkeytype",
       badge: cfg.theme,
       run: () => ctx.enterGroup(buildThemeGroup(ctx)),
     },

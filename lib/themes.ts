@@ -1,13 +1,6 @@
-export type ThemeName =
-  | "alduin"
-  | "paper"
-  | "moss"
-  | "serika"
-  | "carbon"
-  | "nord"
-  | "olivia"
-  | "mono";
+import { MONKEYTYPE_THEMES, type MonkeytypeTheme } from "./monkeytype-themes";
 
+export type ThemeName = string;
 export type ThemeScheme = "dark" | "light";
 
 export interface Palette {
@@ -21,6 +14,7 @@ export interface Palette {
   error: string;
   kbdBg: string;
   kbdFg: string;
+  caret: string;
 }
 
 export interface Theme {
@@ -33,39 +27,125 @@ export const THEME_TAG_ID = "first-paint-theme";
 export const STORAGE_THEME_CSS = "did.firstPaintThemeCss";
 export const DEFAULT_THEME: ThemeName = "alduin";
 
-export const THEMES: Record<ThemeName, Theme> = {
-  alduin: {
-    name: "alduin",
-    scheme: "dark",
+interface Rgb {
+  r: number;
+  g: number;
+  b: number;
+}
+
+function parseHex(hex: string): Rgb & { a: number } {
+  const raw = hex.replace("#", "");
+  const full =
+    raw.length === 3 || raw.length === 4
+      ? raw
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : raw;
+  if (full.length !== 6 && full.length !== 8) {
+    throw new Error(`Invalid theme color: ${hex}`);
+  }
+  return {
+    r: Number.parseInt(full.slice(0, 2), 16),
+    g: Number.parseInt(full.slice(2, 4), 16),
+    b: Number.parseInt(full.slice(4, 6), 16),
+    a: full.length === 8 ? Number.parseInt(full.slice(6, 8), 16) / 255 : 1,
+  };
+}
+
+function hexPart(value: number): string {
+  return Math.max(0, Math.min(255, Math.round(value)))
+    .toString(16)
+    .padStart(2, "0");
+}
+
+function toHex({ r, g, b }: Rgb): string {
+  return `#${hexPart(r)}${hexPart(g)}${hexPart(b)}`;
+}
+
+function linearChannel(value: number): number {
+  const c = value / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
+function normalize(hex: string, under = "#000000"): string {
+  const color = parseHex(hex);
+  if (color.a >= 1) return toHex(color);
+  const base = parseHex(under);
+  return toHex({
+    r: color.r * color.a + base.r * (1 - color.a),
+    g: color.g * color.a + base.g * (1 - color.a),
+    b: color.b * color.a + base.b * (1 - color.a),
+  });
+}
+
+function mix(from: string, to: string, amount: number): string {
+  const a = parseHex(from);
+  const b = parseHex(to);
+  return toHex({
+    r: a.r + (b.r - a.r) * amount,
+    g: a.g + (b.g - a.g) * amount,
+    b: a.b + (b.b - a.b) * amount,
+  });
+}
+
+function luminance(hex: string): number {
+  const { r, g, b } = parseHex(hex);
+  return 0.2126 * linearChannel(r) + 0.7152 * linearChannel(g) + 0.0722 * linearChannel(b);
+}
+
+function contrast(a: string, b: string): number {
+  const la = luminance(a);
+  const lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+function readableBlend(bg: string, from: string, to: string): string {
+  const target = 4.5;
+  if (contrast(bg, from) >= target) return from;
+  if (contrast(bg, to) < target) {
+    return contrast(bg, to) >= contrast(bg, from) ? to : from;
+  }
+  let low = 0;
+  let high = 1;
+  for (let i = 0; i < 12; i++) {
+    const mid = (low + high) / 2;
+    if (contrast(bg, mix(from, to, mid)) >= target) high = mid;
+    else low = mid;
+  }
+  return mix(from, to, high);
+}
+
+function schemeFor(bg: string): ThemeScheme {
+  return luminance(bg) > 0.35 ? "light" : "dark";
+}
+
+function fromMonkeytype(name: string, source: MonkeytypeTheme): Theme {
+  const bg = normalize(source.bg);
+  const sub = normalize(source.sub, bg);
+  const subAlt = normalize(source.subAlt, bg);
+  const text = normalize(source.text, bg);
+  const surfaceHi = mix(subAlt, sub, 0.28);
+  return {
+    name,
+    scheme: schemeFor(bg),
     vars: {
-      bg: "#1c1c1c",
-      surface: "#242424",
-      surfaceHi: "#2e2e2e",
-      muted: "#4a4a4a",
-      dim: "#8c8a80",
-      accent: "#dfd7af",
-      text: "#f0ede4",
-      error: "#d75f5f",
-      kbdBg: "#323230",
-      kbdFg: "#e2dfd5",
+      bg,
+      surface: subAlt,
+      surfaceHi,
+      muted: mix(bg, sub, 0.72),
+      dim: readableBlend(bg, sub, text),
+      accent: normalize(source.main, bg),
+      text,
+      error: normalize(source.error, bg),
+      kbdBg: mix(surfaceHi, sub, 0.18),
+      kbdFg: text,
+      caret: normalize(source.caret, bg),
     },
-  },
-  paper: {
-    name: "paper",
-    scheme: "light",
-    vars: {
-      bg: "#eeebe2",
-      surface: "#e3dfd3",
-      surfaceHi: "#d6d1c3",
-      muted: "#b5afa0",
-      dim: "#5e5a50",
-      accent: "#7a5c12",
-      text: "#23221f",
-      error: "#b83232",
-      kbdBg: "#d4cfc1",
-      kbdFg: "#23221f",
-    },
-  },
+  };
+}
+
+const LOCAL_THEMES: Record<string, Theme> = {
   moss: {
     name: "moss",
     scheme: "dark",
@@ -80,70 +160,7 @@ export const THEMES: Record<ThemeName, Theme> = {
       error: "#e06c75",
       kbdBg: "#2b362f",
       kbdFg: "#dbe6d7",
-    },
-  },
-  serika: {
-    name: "serika",
-    scheme: "dark",
-    vars: {
-      bg: "#323437",
-      surface: "#2c2e31",
-      surfaceHi: "#3b3e42",
-      muted: "#52555a",
-      dim: "#93969c",
-      accent: "#e2b714",
-      text: "#d1d0c5",
-      error: "#ca4754",
-      kbdBg: "#42454a",
-      kbdFg: "#e5e4dc",
-    },
-  },
-  carbon: {
-    name: "carbon",
-    scheme: "dark",
-    vars: {
-      bg: "#19191b",
-      surface: "#222225",
-      surfaceHi: "#2d2d31",
-      muted: "#494950",
-      dim: "#8f8f99",
-      accent: "#f66e0d",
-      text: "#ededf0",
-      error: "#e5484d",
-      kbdBg: "#303036",
-      kbdFg: "#e4e4e9",
-    },
-  },
-  nord: {
-    name: "nord",
-    scheme: "dark",
-    vars: {
-      bg: "#242933",
-      surface: "#2e3440",
-      surfaceHi: "#3b4252",
-      muted: "#4c566a",
-      dim: "#8d99ae",
-      accent: "#88c0d0",
-      text: "#eceff4",
-      error: "#bf616a",
-      kbdBg: "#3b4252",
-      kbdFg: "#e5e9f0",
-    },
-  },
-  olivia: {
-    name: "olivia",
-    scheme: "dark",
-    vars: {
-      bg: "#1c1b1d",
-      surface: "#262427",
-      surfaceHi: "#333035",
-      muted: "#504b53",
-      dim: "#9a929e",
-      accent: "#deaf9d",
-      text: "#f2efed",
-      error: "#e05d6f",
-      kbdBg: "#343136",
-      kbdFg: "#ece8e5",
+      caret: "#a8cf8e",
     },
   },
   mono: {
@@ -160,14 +177,24 @@ export const THEMES: Record<ThemeName, Theme> = {
       error: "#ff5252",
       kbdBg: "#262626",
       kbdFg: "#f0f0f0",
+      caret: "#ffffff",
     },
   },
 };
 
-export const THEME_NAMES = Object.keys(THEMES) as ThemeName[];
+const PORTS: [string, Theme][] = Object.entries(MONKEYTYPE_THEMES).map(([name, source]) => [
+  name,
+  fromMonkeytype(name, source),
+]);
+
+export const THEMES: Record<ThemeName, Theme> = Object.fromEntries(
+  [...PORTS, ...Object.entries(LOCAL_THEMES)].toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+);
+
+export const THEME_NAMES = Object.keys(THEMES);
 
 export function isThemeName(value: unknown): value is ThemeName {
-  return typeof value === "string" && value in THEMES;
+  return typeof value === "string" && Object.hasOwn(THEMES, value);
 }
 
 const CSS_VAR_NAMES: Record<keyof Palette, string> = {
@@ -181,6 +208,7 @@ const CSS_VAR_NAMES: Record<keyof Palette, string> = {
   error: "--error",
   kbdBg: "--kbd-bg",
   kbdFg: "--kbd-fg",
+  caret: "--caret",
 };
 
 export function buildThemeCss(theme: Theme): string {
@@ -192,7 +220,7 @@ export function buildThemeCss(theme: Theme): string {
 
 export function applyTheme(name: ThemeName, { persist = false }: { persist?: boolean } = {}): void {
   if (typeof document === "undefined") return;
-  const theme = THEMES[name] ?? THEMES[DEFAULT_THEME];
+  const theme = isThemeName(name) ? THEMES[name] : THEMES[DEFAULT_THEME];
   document.documentElement.dataset.theme = theme.name;
   const css = buildThemeCss(theme);
   let tag = document.getElementById(THEME_TAG_ID) as HTMLStyleElement | null;

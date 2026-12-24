@@ -67,13 +67,13 @@ export function drawGame(
     g.save();
     const factor = Math.max(0.2, 1 - runner.y / 140);
     g.globalAlpha = 0.28 * factor;
-    g.fillStyle = col.accent;
+    g.fillStyle = col.caret;
     drawRoundedBox(g, CARET_X + 2, FLOOR_Y + 4, 14 * factor + 2, 3, 2);
     g.restore();
   }
   g.save();
   if (!caretVisible) g.globalAlpha = 0.25;
-  g.fillStyle = runner.hitObs ? col.error : col.accent;
+  g.fillStyle = runner.hitObs ? col.error : col.caret;
   if (isDuck) {
     drawRoundedBox(g, CARET_X - 4, top, 28, h - 8, 4);
   } else {

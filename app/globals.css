@@ -104,10 +104,6 @@
   color-scheme: dark;
 }
 
-html[data-theme="paper"] {
-  color-scheme: light;
-}
-
 @layer base {
   html,
   body {

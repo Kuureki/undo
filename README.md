@@ -1,6 +1,14 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+This is the source for **caretrun** at [did.undo.it](https://did.undo.it) — a minimal endless runner built with Next.js, React, and Tailwind CSS.
 
-## Getting Started
+## Themes
+
+The command palette includes all 187 color themes ported from
+[monkeytypegame/monkeytype](https://github.com/monkeytypegame/monkeytype)
+(`frontend/src/ts/constants/themes.ts`), plus the two local themes `moss` and `mono`.
+Monkeytype's theme colors and caret colors are mapped onto caretrun's palette; its
+site-specific custom CSS (navigation colors and Monkeytype UI effects) is not part of this port.
+
+## Development
 
 First, run the development server:
 
