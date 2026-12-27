@@ -4,7 +4,7 @@
     "./node_modules/systomic/configs/recommended.json",
     "./node_modules/systomic/configs/suggestions.json"
   ],
-  "plugins": ["typescript", "unicorn", "oxc", "react", "nextjs"],
+  "plugins": ["typescript", "unicorn", "oxc", "react"],
   "categories": {
     "correctness": "error",
     "suspicious": "error"

@@ -1,0 +1,13 @@
+{
+  "name": "caretrun",
+  "short_name": "caretrun",
+  "description": "A minimal endless runner: a text caret jumps over keycaps and ducks under flying ones, in endless or timed runs.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1c1c1c",
+  "theme_color": "#1c1c1c",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

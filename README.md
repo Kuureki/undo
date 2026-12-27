@@ -25,7 +25,7 @@
 <p align="center">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-1c1c1c?style=for-the-badge&logo=typescript&logoColor=dfd7af" />
   <img alt="React" src="https://img.shields.io/badge/React-1c1c1c?style=for-the-badge&logo=react&logoColor=dfd7af" />
-  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-1c1c1c?style=for-the-badge&logo=nextdotjs&logoColor=dfd7af" />
+  <img alt="Vessel" src="https://img.shields.io/badge/Vessel-1c1c1c?style=for-the-badge" />
   <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-1c1c1c?style=for-the-badge&logo=tailwindcss&logoColor=dfd7af" />
   <img alt="Bun" src="https://img.shields.io/badge/Bun-1c1c1c?style=for-the-badge&logo=bun&logoColor=dfd7af" />
 </p>
@@ -47,24 +47,24 @@ Jump over `{` `#` `&&` `=>` and duck under flying `~`. The speed climbs the long
 
 ## Controls
 
-| Action | Keys |
-| --- | --- |
-| Jump (hold for higher) | <kbd>Space</kbd> <kbd>↑</kbd> <kbd>W</kbd> |
-| Duck / drop faster | <kbd>↓</kbd> <kbd>S</kbd> |
-| Pause / resume | <kbd>Esc</kbd> |
-| Command palette | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd> |
-| Quick restart | <kbd>Tab</kbd> (configurable: Tab, Enter, Esc or off) |
+| Action                 | Keys                                                  |
+| ---------------------- | ----------------------------------------------------- |
+| Jump (hold for higher) | <kbd>Space</kbd> <kbd>↑</kbd> <kbd>W</kbd>            |
+| Duck / drop faster     | <kbd>↓</kbd> <kbd>S</kbd>                             |
+| Pause / resume         | <kbd>Esc</kbd>                                        |
+| Command palette        | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd>           |
+| Quick restart          | <kbd>Tab</kbd> (configurable: Tab, Enter, Esc or off) |
 
 ## Scoring
 
 Distance earns points continuously, with bonuses on top:
 
-| Bonus | Points |
-| --- | --- |
-| Clear a ground obstacle | +25 |
-| Clear a flyer | +35 |
-| Fast mode, per obstacle | +10 |
-| Close call | +15 |
+| Bonus                   | Points |
+| ----------------------- | ------ |
+| Clear a ground obstacle | +25    |
+| Clear a flyer           | +35    |
+| Fast mode, per obstacle | +10    |
+| Close call              | +15    |
 
 ## Themes
 
@@ -80,34 +80,41 @@ There are 189 in total: 187 ported from [Monkeytype](https://github.com/monkeyty
 
 ## Development
 
-Requires [Bun](https://bun.sh).
+Requires [Bun](https://bun.sh) (the Vessel CLI runs on Node.js 22.18+ or Bun's Node compatibility).
 
 ```bash
 git clone https://github.com/kuureki/undo.git
 cd undo
 bun install
-bun dev
+bun run dev
 ```
 
 Then open <http://localhost:3000>.
 
-| Command | Does |
-| --- | --- |
-| `bun run build` | Production build |
-| `bun run start` | Serve the build |
-| `bun test` | Run tests |
-| `bun run lint` | Lint with oxlint |
-| `bun run lint:styles` | Lint CSS with Stylelint |
-| `bun run format` | Format with oxfmt |
+Tailwind v4 is compiled with `@tailwindcss/cli` into the gitignored `app/compiled.css`; `predev` and `prebuild` run it automatically. When editing Tailwind classes while the dev server is running, start `bun run css:watch` in a second terminal so the stylesheet rebuilds.
+
+| Command               | Does                            |
+| --------------------- | ------------------------------- |
+| `bun run dev`         | Start the Vessel dev server     |
+| `bun run css:watch`   | Rebuild Tailwind CSS on change  |
+| `bun run build`       | Production build                |
+| `bun run start`       | Serve the build                 |
+| `bun run export`      | Export a static site to `dist/` |
+| `bun run check`       | Type-check with TypeScript      |
+| `bun test`            | Run tests                       |
+| `bun run lint`        | Lint with oxlint                |
+| `bun run lint:styles` | Lint CSS with Stylelint         |
+| `bun run format`      | Format with oxfmt               |
 
 ## Project layout
 
 ```text
-app/          Next.js routes and global styles
+app/          Vessel routes, layout and global styles
 components/   UI: canvas, HUD, palette, panels
 hooks/        Keyboard handling
 lib/game/     Engine and renderer
 lib/          Config, storage, themes, audio
+public/       Fonts and static assets
 tests/        Tests
 ```
 

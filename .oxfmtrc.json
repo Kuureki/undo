@@ -1,5 +1,5 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "sortTailwindcss": true,
-  "ignorePatterns": []
+  "ignorePatterns": [".vessel/**", "dist/**", "app/compiled.css"]
 }

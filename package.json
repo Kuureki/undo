@@ -2,24 +2,33 @@
   "name": "undo",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "css": "tailwindcss -i app/globals.css -o app/compiled.css",
+    "css:watch": "tailwindcss -i app/globals.css -o app/compiled.css --watch",
+    "predev": "bun run css",
+    "dev": "vessel dev",
+    "prebuild": "bun run css",
+    "build": "vessel build",
+    "start": "vessel start",
+    "check": "tsc --noEmit",
+    "explain": "vessel explain",
+    "preexport": "bun run css",
+    "export": "vessel export",
     "test": "bun test",
     "lint": "oxlint",
-    "lint:styles": "stylelint \"app/**/*.css\"",
+    "lint:styles": "stylelint \"app/globals.css\"",
     "format": "oxfmt .",
     "format:check": "oxfmt --check ."
   },
   "dependencies": {
-    "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "vessel-react": "0.2.0-alpha.18"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "^4.3.5",
-    "@types/node": "^20",
+    "@tailwindcss/cli": "^4.3.5",
+    "@types/node": "^22.18.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "oxfmt": "^0.84.0",
@@ -29,13 +38,5 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2"
   },
-  "packageManager": "bun@1.5.0",
-  "ignoreScripts": [
-    "sharp",
-    "unrs-resolver"
-  ],
-  "trustedDependencies": [
-    "sharp",
-    "unrs-resolver"
-  ]
+  "packageManager": "bun@1.5.0"
 }
