@@ -1,44 +1,116 @@
-This is the source for **caretrun** at [did.undo.it](https://did.undo.it) — a minimal endless runner built with Next.js, React, and Tailwind CSS.
+<p align="center">
+  <img src=".github/logo.png" alt="caretrun logo" width="128" />
+</p>
+
+<h1 align="center">caretrun</h1>
+
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Roboto+Mono&pause=1000&color=DFD7AF&background=1C1C1C&center=true&vCenter=true&width=500&lines=jump+over+%7B+%23+%26%26+%3D%3E;duck+under+the+~;one+caret.+189+themes." alt="Jump over symbols, duck under flyers. One caret, 189 themes." />
+</p>
+
+<p align="center">
+  <a href="https://did.undo.it">
+  <img alt="Play at did.undo.it" src="https://img.shields.io/badge/Play_now-1c1c1c?style=for-the-badge" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="#controls">Controls</a> · <a href="#scoring">Scoring</a> · <a href="#development">Development</a>
+</p>
+
+<br />
+
+<h3 align="center">Tech Stack</h3>
+
+<p align="center">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-1c1c1c?style=for-the-badge&logo=typescript&logoColor=dfd7af" />
+  <img alt="React" src="https://img.shields.io/badge/React-1c1c1c?style=for-the-badge&logo=react&logoColor=dfd7af" />
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-1c1c1c?style=for-the-badge&logo=nextdotjs&logoColor=dfd7af" />
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-1c1c1c?style=for-the-badge&logo=tailwindcss&logoColor=dfd7af" />
+  <img alt="Bun" src="https://img.shields.io/badge/Bun-1c1c1c?style=for-the-badge&logo=bun&logoColor=dfd7af" />
+</p>
+
+<br />
+
+---
+
+Jump over `{` `#` `&&` `=>` and duck under flying `~`. The speed climbs the longer you survive.
+
+## Features
+
+- **Two modes:** timed (15, 30, 60, 120 or a custom 5–600 seconds) and endless
+- **Modifiers:** toggle flyers and fast speed
+- **Command palette:** themes and settings without leaving the keyboard
+- **Run summary:** speed and input chart, obstacles cleared, peak speed, air time, close calls
+- **Personal bests:** kept per mode and modifier combination, in your browser
+- **Extras:** focus mode, optional synth audio, touch controls
+
+## Controls
+
+| Action | Keys |
+| --- | --- |
+| Jump (hold for higher) | <kbd>Space</kbd> <kbd>↑</kbd> <kbd>W</kbd> |
+| Duck / drop faster | <kbd>↓</kbd> <kbd>S</kbd> |
+| Pause / resume | <kbd>Esc</kbd> |
+| Command palette | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd> |
+| Quick restart | <kbd>Tab</kbd> (configurable: Tab, Enter, Esc or off) |
+
+## Scoring
+
+Distance earns points continuously, with bonuses on top:
+
+| Bonus | Points |
+| --- | --- |
+| Clear a ground obstacle | +25 |
+| Clear a flyer | +35 |
+| Fast mode, per obstacle | +10 |
+| Close call | +15 |
 
 ## Themes
 
-The command palette includes all 187 color themes ported from
-[monkeytypegame/monkeytype](https://github.com/monkeytypegame/monkeytype)
-(`frontend/src/ts/constants/themes.ts`), plus the two local themes `moss` and `mono`.
-Monkeytype's theme colors and caret colors are mapped onto caretrun's palette; its
-site-specific custom CSS (navigation colors and Monkeytype UI effects) is not part of this port.
+The default is **alduin**:
+
+<p>
+  <img alt="background #1c1c1c" src="https://img.shields.io/badge/bg-1c1c1c-1c1c1c?style=flat-square&labelColor=242424">
+  <img alt="accent #dfd7af" src="https://img.shields.io/badge/accent-dfd7af-dfd7af?style=flat-square&labelColor=242424">
+  <img alt="text #f5f3ed" src="https://img.shields.io/badge/text-f5f3ed-f5f3ed?style=flat-square&labelColor=242424">
+</p>
+
+There are 189 in total: 187 ported from [Monkeytype](https://github.com/monkeytypegame/monkeytype) (`frontend/src/ts/constants/themes.ts`), plus `moss` and `mono`. Theme and caret colours are mapped onto caretrun's palette. Monkeytype's custom CSS and UI effects are not included.
 
 ## Development
 
-First, run the development server:
+Requires [Bun](https://bun.sh).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
+git clone https://github.com/kuureki/undo.git
+cd undo
+bun install
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open <http://localhost:3000>.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Command | Does |
+| --- | --- |
+| `bun run build` | Production build |
+| `bun run start` | Serve the build |
+| `bun test` | Run tests |
+| `bun run lint` | Lint with oxlint |
+| `bun run lint:styles` | Lint CSS with Stylelint |
+| `bun run format` | Format with oxfmt |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project layout
 
-## Learn More
+```text
+app/          Next.js routes and global styles
+components/   UI: canvas, HUD, palette, panels
+hooks/        Keyboard handling
+lib/game/     Engine and renderer
+lib/          Config, storage, themes, audio
+tests/        Tests
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Credits
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Themes and visual inspiration from [Monkeytype](https://github.com/monkeytypegame/monkeytype).
